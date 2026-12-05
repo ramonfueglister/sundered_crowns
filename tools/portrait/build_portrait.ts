@@ -18,7 +18,11 @@ export const PORTRAIT_TEST_WASM = resolve(ROOT, 'build/portrait/sc_portrait.wasm
 /** Runs cargo inside portrait/, so that its rust-toolchain.toml picks the compiler. Quiet: only a failure is shown. */
 export function cargo(args: string[], quiet = false): void {
   try { execFileSync('cargo', args, { cwd: PORTRAIT_DIR, stdio: quiet ? 'pipe' : 'inherit' }); }
-  catch (e: any) { throw new Error(`cargo ${args.join(' ')} failed${e?.stderr ? `:\n${e.stderr}` : ''}`); }
+  catch (e) {
+    // the error of execFileSync carries what the child wrote to stderr (node:child_process)
+    const stderr = (e as { stderr?: Buffer | string } | null)?.stderr;
+    throw new Error(`cargo ${args.join(' ')} failed${stderr ? `:\n${stderr}` : ''}`);
+  }
 }
 
 export function buildPortrait(out: string, quiet = false): string {
@@ -45,6 +49,6 @@ export function portraitManifest(): PortraitManifest {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   console.log(buildPortrait(resolve(PORTRAIT_PUBLIC, 'sc_portrait.wasm')));
   const manifest = resolve(PORTRAIT_PUBLIC, 'manifest.json');
-  writeFileSync(manifest, JSON.stringify(portraitManifest(), null, 1) + '\n');
+  writeFileSync(manifest, `${JSON.stringify(portraitManifest(), null, 1)}\n`);
   console.log(manifest);
 }

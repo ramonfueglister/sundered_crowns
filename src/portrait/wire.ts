@@ -98,7 +98,7 @@ export function encodePerson(p: PortraitPerson, lod: number): Uint8Array {
   const known = (p.loss_days === undefined ? 0 : 1) | (p.rank === undefined ? 0 : 2) | (p.clothes_pct === undefined ? 0 : 4);
   out.set([lod, p.female ? 1 : 0, p.stand, known]);
   v.setUint32(4, p.pid, true);
-  [p.age, p.health, p.fed, p.loss_days ?? 0, p.rank ?? 0, p.clothes_pct ?? 0].forEach((x, i) => v.setFloat32(8 + 4 * i, x, true));
+  [p.age, p.health, p.fed, p.loss_days ?? 0, p.rank ?? 0, p.clothes_pct ?? 0].forEach((x, i) => { v.setFloat32(8 + 4 * i, x, true); });
   out.set(p.dna, 32);
   let o = 32 + 2 * GENES;
   for (const t of [job, origin]) { v.setUint16(o, t.length, true); out.set(t, o + 2); o += 2 + t.length; }

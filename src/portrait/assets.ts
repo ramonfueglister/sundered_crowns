@@ -29,7 +29,7 @@ export async function loadPortraitAssets(base = '/portrait'): Promise<PortraitAs
   ]);
   const builder = wasmPortraitBuilder(wasm);
   builder.head(head);
-  manifest.data.forEach((f, i) => builder.file(`${manifest.folder}/${f.name}`, data[i]));
+  manifest.data.forEach((f, i) => { builder.file(`${manifest.folder}/${f.name}`, data[i]); });
   const images = new Set(manifest.images.map(n => `${manifest.folder}/${n}`));
   for (const path of images) builder.image(path);
   builder.real(manifest.folder);

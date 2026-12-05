@@ -179,7 +179,7 @@ function browRow(person) {
   const L = rgb => lab(rgb)[0], c = person.colours;
   const lit = L(c['cheek, left']) >= L(c['cheek, right']) ? 'left' : 'right';
   const line = person.lines[lit].map(rgb => L(rgb) - L(c.forehead));
-  const within = STEPS.map((d, k) => k).filter(k => STEPS[k] >= 0.04 && STEPS[k] <= 0.26);
+  const within = STEPS.map((_d, k) => k).filter(k => STEPS[k] >= 0.04 && STEPS[k] <= 0.26);
   const dark = within.reduce((a, k) => line[k] < line[a] ? k : a);
   let under = dark, over = dark;
   for (let k = dark; k >= 0 && STEPS[k] >= 0; k--) if (line[k] > line[under]) under = k;
@@ -188,7 +188,7 @@ function browRow(person) {
   let a = dark, b = dark;
   while (a > 0 && line[a - 1] < half) a--;
   while (b < STEPS.length - 1 && line[b + 1] < half) b++;
-  const rim = STEPS.map((d, k) => k).filter(k => STEPS[k] >= 0 && STEPS[k] <= 0.035).reduce((a, k) => line[k] < line[a] ? k : a);
+  const rim = STEPS.map((_d, k) => k).filter(k => STEPS[k] >= 0 && STEPS[k] <= 0.035).reduce((a, k) => line[k] < line[a] ? k : a);
   return {
     'face, pixels': person.face,
     'brow above the upper lid (faces)': STEPS[dark], 'brow darker than forehead (L)': -line[dark],
@@ -208,7 +208,7 @@ const show = (name, list) => {
   console.log(`\n${name} (${list.length})`);
   for (const k of keys) console.log(`  ${k.padEnd(brow ? 68 : 38)}${cell(k)}`);
   // the line itself, from the lid's edge upwards: the step (in thousandths of the face) and the mean lightness
-  if (wantLine) console.log('  ' + STEPS.map((d, k) => [d, k]).filter(([d]) => d >= -0.03 && d <= 0.2).map(([d, k]) => `${Math.round(d * 1000)}:${(list.reduce((s, x) => s + x.r.line[k], 0) / list.length).toFixed(0)}`).join(' '));
+  if (wantLine) console.log(`  ${STEPS.map((d, k) => [d, k]).filter(([d]) => d >= -0.03 && d <= 0.2).map(([d, k]) => `${Math.round(d * 1000)}:${(list.reduce((s, x) => s + x.r.line[k], 0) / list.length).toFixed(0)}`).join(' ')}`);
 };
 if (all) for (const x of rows) show(`${x.p.pid}, ${x.p.female ? 'woman' : 'man'} of ${x.p.age}`, [x]);
 show('grown women (20 and older)', rows.filter(x => x.p.female && x.p.age >= 20));

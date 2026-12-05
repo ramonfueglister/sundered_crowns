@@ -20,7 +20,7 @@ const CODE_DIRS = ['src', 'server', 'tools', 'tests', 'economy/src', 'portrait/s
 const CODE = /\.(ts|tsx|mts|mjs|js|py|rs)$/;
 /** the files the portrait pull request (#84) is still growing round by round: their lines are counted once it is
  *  merged and the cleanup thread has split them */
-const LATER = /^(portrait\/src\/|tools\/portrait\/|tests\/portrait\.test\.ts$)/;
+const LATER = /^(portrait\/src\/|tools\/portrait\/)/;
 const ROOT = resolve(import.meta.dirname, '../..');
 const BUDGETS = resolve(import.meta.dirname, 'budgets.json');
 
