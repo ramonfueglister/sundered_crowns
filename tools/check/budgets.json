@@ -6,18 +6,6 @@
     "src/net/people.ts": {
       "suspicious/noAssignInExpressions": 1
     },
-    "src/portrait/assets.ts": {
-      "suspicious/useIterableCallbackReturn": 1
-    },
-    "src/portrait/finish.ts": {
-      "style/useExponentiationOperator": 1
-    },
-    "src/portrait/stage.ts": {
-      "suspicious/useIterableCallbackReturn": 1
-    },
-    "src/portrait/wire.ts": {
-      "suspicious/useIterableCallbackReturn": 1
-    },
     "src/sim/settlement/rule.ts": {
       "style/useExponentiationOperator": 2
     },
@@ -45,20 +33,9 @@
       "correctness/noUnusedVariables": 1,
       "suspicious/noAssignInExpressions": 1,
       "suspicious/useIterableCallbackReturn": 1
-    },
-    "tests/portrait.test.ts": {
-      "suspicious/useIterableCallbackReturn": 3
-    },
-    "tools/portrait/build_portrait.ts": {
-      "style/useTemplate": 1,
-      "suspicious/noExplicitAny": 1
-    },
-    "tools/portrait/face_colour.mjs": {
-      "correctness/noUnusedFunctionParameters": 2,
-      "style/useTemplate": 1
     }
   },
   "lines": {
-    "src/worldprobe/world.ts": 868
+    "src/worldprobe/world.ts": 865
   }
 }

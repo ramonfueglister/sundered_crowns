@@ -32,7 +32,7 @@ export function toneCurve(x: number, c: FinishProfile['curve']): number {
   const { contrast: a, start: m, length: l, black } = c;
   const l0 = (1 - m) * l / a, s0 = m + l0, s1 = m + a * l0, c2 = a / (1 - s1);
   const t = Math.min(1, Math.max(0, x / m)), w0 = 1 - t * t * (3 - 2 * t), w2 = x >= s0 ? 1 : 0, w1 = 1 - w0 - w2;
-  return m * Math.pow(Math.max(x, 0) / m, black) * w0 + (m + a * (x - m)) * w1 + (1 - (1 - s1) * Math.exp(-c2 * (x - s0))) * w2;
+  return m * (Math.max(x, 0) / m) ** black * w0 + (m + a * (x - m)) * w1 + (1 - (1 - s1) * Math.exp(-c2 * (x - s0))) * w2;
 }
 
 const FRAGMENT = `

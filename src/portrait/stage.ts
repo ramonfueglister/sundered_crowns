@@ -242,7 +242,7 @@ export class PortraitStage {
     stand(this.lights.fill, profile.lights.fill.from);
     stand(this.lights.bounce, profile.lights.bounce.from);
     const keys = [this.lights.key, ...this.keys];
-    keyPlaces(profile.lights.key.from, profile.shadow.spread, profile.shadow.lights).forEach((f, i) => stand(keys[i]!, f));
+    keyPlaces(profile.lights.key.from, profile.shadow.spread, profile.shadow.lights).forEach((f, i) => { stand(keys[i]!, f); });
     // the shadows of the key light and, where the profile has them, of the rim light: a box around head and
     // shoulders
     for (const l of [this.lights.rim, ...keys]) {
