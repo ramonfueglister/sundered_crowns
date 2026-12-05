@@ -17,6 +17,8 @@ import { compileChronicle, type Chronicle } from '../../src/sim/content/chronicl
 import { compileBorders, type Borders } from '../../src/sim/content/borders';
 import { compileGround, type Ground } from '../../src/sim/content/ground';
 import { compileTilth, type Tilth } from '../../src/sim/content/tilth';
+import { compilePlaceClimate } from '../../src/sim/content/place_climate';
+import { farmYears } from '../../src/sim/people/farm_year';
 import { compileItineraries, type ItineraryFile, type Itineraries } from '../../src/sim/content/itineraries';
 import { cityPeopleByPlace } from '../../src/sim/systems/people';
 import { toHeads } from '../../src/sim/scale';
@@ -32,10 +34,14 @@ export function loadWorld(): World {
 }
 /** A world with the given calibration of cultivated land (the calibration itself starts from one without). */
 export function buildWorld(cultivation: CultivationJson): World {
-  return new World(read('geo.json'), read('world.json'), loadLand(), cultivation, {
+  const w = new World(read('geo.json'), read('world.json'), loadLand(), cultivation, {
     engine: loadEconomyEngine(),
     table: loadEconomyTable(),
   });
+  // the farming year of every place, by its region and its climate (src/sim/people/farm_year.ts)
+  if (existsSync(dataPath('place_climate.json')))
+    w.farmYear = farmYears(w.provinces, compilePlaceClimate(read('place_climate.json')));
+  return w;
 }
 export function loadLand(): LandJson {
   return read('land.json');
@@ -136,6 +142,11 @@ function loadDry(year: number): Ground | null {
   const f = dataPath(`dry_${year}.json`);
   return existsSync(f) ? compileGround(JSON.parse(readFileSync(f, 'utf8'))) : null;
 }
+/** The rivers round the towns of a start year (public/data/rivers_<year>.json), compiled; null when there is none. */
+function loadRivers(year: number): Ground | null {
+  const f = dataPath(`rivers_${year}.json`);
+  return existsSync(f) ? compileGround(JSON.parse(readFileSync(f, 'utf8'))) : null;
+}
 /** The ground the fields can lie on round the towns of a start year (public/data/tilth_<year>.json), compiled; null when there is none. */
 export function loadTilth(year: number): Tilth | null {
   const f = dataPath(`tilth_${year}.json`);
@@ -155,13 +166,14 @@ export function loadWays(year: number, places: number): WayNet | null {
   return new WayNet(waysOf(f.between), places, year, laid);
 }
 /** The world with the chronicles of rulers and of borders, the building ground of the towns of `year`, the dry
- *  ground round them and the ways of the year. */
+ *  ground and the rivers round them and the ways of the year. */
 export function loadWorldFor(year: number): World {
   const w = loadWorld();
   if (w.chronicle?.year !== year) w.chronicle = loadChronicle(year);
   if (w.borders?.year !== year) w.borders = loadBorders(year);
   if (w.ground?.year !== year) w.ground = loadGround(year);
   if (w.dry?.year !== year) w.dry = loadDry(year);
+  if (w.riverGround?.year !== year) w.riverGround = loadRivers(year);
   if (w.tilth?.year !== year) w.tilth = loadTilth(year);
   if (w.ways?.year !== year) w.ways = loadWays(year, w.N);
   return w;

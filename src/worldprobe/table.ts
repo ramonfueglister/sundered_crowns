@@ -12,6 +12,7 @@
 // What a table does not hold is how the land looks: the colours of grass, rock and shore, their grain and the light
 // are worked out when it is drawn (lookprobe/terrain.ts, shore.ts). A change of the look needs no new tables; a
 // change of the land's shape, its cover or its ways does (world.ts, far.ts, roads.ts and the map's data).
+import type { Town } from '../figures';
 import { Batch, type RGB } from '../lookprobe/batch';
 import { type Ground, type GroundTraits, Mat, N, idx, onGrid } from '../lookprobe/layout';
 import { buildShore } from '../lookprobe/shore';
@@ -20,6 +21,7 @@ import { drawnTops } from '../lookprobe/terrain_woods';
 import { HOUSE_NUMBERS, drawHouses, housesBatch, housesIn } from './houses';
 import { FAR_FROM_ROADS, ROAD_SHOWS, roadOn } from './roads';
 import { CROP_NAMES, drawCrops } from './crops';
+import { type SeasonMap, seasonMap } from './season_codes';
 import { TREE_NUMBERS, crownTallAt, drawTrees } from './trees';
 
 /**
@@ -45,7 +47,10 @@ export interface Table {
   surf: Float32Array;
   /** 1: paved town ground */
   town: Uint8Array;
-  /** what the column carries (GroundTraits.cover): 0 nothing, 1 something that stands on the ground, 2 the ground's own */
+  /**
+   * what the column carries (GroundTraits.cover): 0 nothing, 1 something that stands on the ground, 2 the ground's own,
+   * 3 trees that stand on it
+   */
   has: Uint8Array;
   rise: Uint8Array;
   share: Float32Array;
@@ -73,10 +78,16 @@ export interface Table {
   trees?: Uint8Array;
   /** the crops of the lots where the finest step's sheaves are drawn one by one (crops.ts, a byte to a column, side × side columns): the piece's own columns and RIM round them */
   crops?: Uint8Array;
+  /** beside `crops`, a furlong of the land register on the columns of its lot: its strips and rows (crops.ts `furlongOf`) */
+  furlongs?: Uint8Array;
   /** where the figures are drawn (crowd.ts CROWD_AT): what the finest step has on the four blocks of each column (a byte to a column, side × side columns), the piece's own columns and RIM round them */
   quarters?: Uint8Array;
+  /** there too, the walled towns on the piece's ground, where the persons of the towns walk (far.ts `Cover`) */
+  towns?: readonly Town[];
   /** blocks to the edge of the nearest way's band at the corners of the columns ((side + 1)², roads.ts `roadOn`), where ways run over the ground; off the piece's own and its rim as far as where no way is near */
   road?: Float32Array;
+  /** what each field column carries by the season (season_codes.ts `sow`, two bytes to a column, side × side columns): the piece's own columns and RIM round them */
+  season?: Uint8Array;
 }
 
 /**
@@ -168,7 +179,7 @@ export function drawGround(
     water = buildWater(g, false, part),
     raised = buildWater(g, true, part);
   buildShore(ground, g, t, bakedSky, part);
-  return { ground, carried, water, raised, standing: standingOn(g, t.trees, t.crops, housesIn(t.houses, part), part) };
+  return { ground, carried, water, raised, standing: standingOn(g, t, housesIn(t.houses, part), part) };
 }
 
 /**
@@ -176,13 +187,8 @@ export function drawGround(
  * the houses at the end: glide.ts `housesOver`). The houses as a table keeps them, in floats, so that drawn from it
  * they are the same. No sheaf stands on a column a house stands on (a farmhouse at the end of its field).
  */
-function standingOn(
-  g: Ground,
-  trees: ArrayLike<number> | undefined,
-  crops: ArrayLike<number> | undefined,
-  houses: Float32Array | undefined,
-  part: Part,
-): Batch | undefined {
+function standingOn(g: Ground, t: GroundTraits, houses: Float32Array | undefined, part: Part): Batch | undefined {
+  const { trees, crops, furlongs } = t;
   if (!trees && !crops && !houses) return undefined;
   const b = new Batch();
   if (trees) drawTrees(b, trees, g.h, g.ox ?? 0, g.oz ?? 0, part);
@@ -192,7 +198,7 @@ function standingOn(
       for (let z = Math.max(0, Math.floor(houses[k + 1])); z < Math.min(N, Math.ceil(houses[k + 3])); z++)
         for (let x = Math.max(0, Math.floor(houses[k])); x < Math.min(N, Math.ceil(houses[k + 2])); x++)
           housed[idx(x, z)] = 1;
-    drawCrops(b, crops, g.h, g.wet, g.ox ?? 0, g.oz ?? 0, part, (x, z) => !housed[idx(x, z)]);
+    drawCrops(b, crops, g.h, g.wet, g.ox ?? 0, g.oz ?? 0, part, (x, z) => !housed[idx(x, z)], furlongs);
   }
   if (houses) drawHouses(b, houses, g.h);
   return b.triangles ? b : undefined;
@@ -266,7 +272,7 @@ export function tableOf(g: Ground, t: GroundTraits, part: Part, roads: Float32Ar
       }
       const cover = t.cover?.(x, z);
       if (!cover) continue;
-      table.has[i] = cover.stands === false ? 2 : 1;
+      table.has[i] = cover.stands === false ? 2 : cover.trees === false ? 1 : 3;
       table.rise[i] = cover.rise;
       table.share[i] = cover.share ?? 1;
       table.top[i] = colourOf(cover.top);
@@ -284,11 +290,23 @@ export function tableOf(g: Ground, t: GroundTraits, part: Part, roads: Float32Ar
     if (trees.some((v) => v > 0)) table.trees = trees;
   }
   if (t.crops) {
-    const crops = new Uint8Array(n);
+    const crops = new Uint8Array(n),
+      furlongs = new Uint8Array(n);
+    for (let z = Math.max(0, part.z0 - RIM); z < Math.min(N, part.z1 + RIM); z++)
+      for (let x = Math.max(0, part.x0 - RIM); x < Math.min(N, part.x1 + RIM); x++) {
+        crops[idx(x, z)] = t.crops[idx(x, z)];
+        furlongs[idx(x, z)] = t.furlongs?.[idx(x, z)] ?? 0;
+      }
+    if (crops.some((v) => v > 0)) table.crops = crops;
+    if (furlongs.some((v) => v > 0)) table.furlongs = furlongs;
+  }
+  if (t.season) {
+    // (a sheaf on a balk's column of the piece's border is its field's, which may lie in the rim: crops.ts `cropAt`)
+    const season = new Uint8Array(n * 2);
     for (let z = Math.max(0, part.z0 - RIM); z < Math.min(N, part.z1 + RIM); z++)
       for (let x = Math.max(0, part.x0 - RIM); x < Math.min(N, part.x1 + RIM); x++)
-        crops[idx(x, z)] = t.crops[idx(x, z)];
-    if (crops.some((v) => v > 0)) table.crops = crops;
+        season.set(t.season.subarray(idx(x, z) * 2, idx(x, z) * 2 + 2), idx(x, z) * 2);
+    if (season.some((v) => v > 0)) table.season = season;
   }
   if (t.quarters) {
     const quarters = new Uint8Array(n);
@@ -297,6 +315,7 @@ export function tableOf(g: Ground, t: GroundTraits, part: Part, roads: Float32Ar
         quarters[idx(x, z)] = t.quarters[idx(x, z)];
     if (quarters.some((v) => v > 0)) table.quarters = quarters;
   }
+  if (t.towns?.length) table.towns = t.towns;
   if (roads) {
     const road = new Float32Array((N + 1) * (N + 1)).fill(FAR_FROM_ROADS);
     for (let z = Math.max(0, part.z0 - RIM); z <= Math.min(N, part.z1 + RIM); z++)
@@ -318,7 +337,9 @@ class TableTraits implements GroundTraits {
   readonly houses: GroundTraits['houses'];
   readonly trees: GroundTraits['trees'];
   readonly crops: GroundTraits['crops'];
+  readonly furlongs: GroundTraits['furlongs'];
   readonly quarters: GroundTraits['quarters'];
+  readonly season: GroundTraits['season'];
   private readonly side: number;
   private readonly last: number;
   private readonly pulls: (readonly [RGB, number])[] = [];
@@ -332,7 +353,9 @@ class TableTraits implements GroundTraits {
     this.houses = table.houses;
     this.trees = table.trees;
     this.crops = table.crops;
+    this.furlongs = table.furlongs;
     this.quarters = table.quarters;
+    this.season = table.season;
     this.side = table.side;
     this.last = table.side - 1;
     const tints = table.tints;
@@ -379,7 +402,8 @@ class TableTraits implements GroundTraits {
           side: this.colour(table.flank[i]),
           rise: table.rise[i],
           share: table.share[i],
-          stands: table.has[i] === 1,
+          stands: table.has[i] !== 2,
+          trees: table.has[i] === 3,
         }
       : null;
   }
@@ -447,12 +471,12 @@ export function housesOf(table: Table): { batch: Batch; ends: number[] } | undef
   return onGrid(table.side, () => housesBatch(table.houses, table.h));
 }
 
-/** Draws the piece of a table, as its build drew it. */
+/** Draws the piece of a table, as its build drew it, with what its field columns carry by the season (season_codes.ts). */
 export function drawTable(
   table: Table,
   bakedSky: boolean,
   step: number,
-): { ground: Batch; carried?: Batch; water: Batch; raised: Batch; standing?: Batch } {
+): { ground: Batch; carried?: Batch; water: Batch; raised: Batch; standing?: Batch; season?: SeasonMap } {
   const g: Ground = {
     h: table.h,
     mat: table.mat,
@@ -466,7 +490,10 @@ export function drawTable(
   const keeping = wanted;
   wanted = false;
   try {
-    return onGrid(table.side, () => drawGround(g, traitsOf(table, step), bakedSky, table.part, true));
+    return onGrid(table.side, () => ({
+      ...drawGround(g, traitsOf(table, step), bakedSky, table.part, true),
+      season: seasonMap(table.season, table.h, table.side, table.part, table),
+    }));
   } finally {
     wanted = keeping;
   }

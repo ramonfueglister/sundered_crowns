@@ -8,8 +8,9 @@ import { buildOpenSea } from '../lookprobe/terrain';
 import { FACE_GEO, FACE_STEPS } from '../lookprobe/faces';
 import { GRID, N, SEA_Y, onGrid } from '../lookprobe/layout';
 import { maybeGunzip } from './gunzip';
+import { type PlacePeopleList, setPlacePeople } from '../figures';
 import { buildPiece, warmPieces } from './build';
-import { CROWD_AT, farCrowd } from './crowd';
+import { CROWD_AT, tableCrowd } from './crowd';
 import { type Cover, KINDS, laidOut } from './far';
 import { glide } from './glide';
 import { meanCover, summary } from './mean';
@@ -72,6 +73,12 @@ export interface WarmJob {
 /** Tells a worker that a job it was given is no longer wanted: if it has not begun it, it answers `cancelled` and drops it; else the piece comes as usual. */
 export interface CancelJob {
   cancel: number;
+}
+/** Hands a worker newer lists of the persons of some places (src/people/town_rolls.ts): the figures it builds from
+ *  now on show them. */
+export interface PersonsNews {
+  persons: readonly PlacePeopleList[];
+  year?: number;
 }
 export interface PieceDone {
   id: number;
@@ -267,9 +274,9 @@ async function tableOf(job: PieceJob): Promise<{ scene: WorldScene | null; table
   if (table.things && !job.bakedSky) return null;
   const drawn = drawTable(table, job.bakedSky, job.step),
     things = table.things ? Batch.of(table.things.pos, table.things.nor, table.things.col) : new Batch();
-  // (the people of the first far step stand on the table's ground as on the ground the piece was built on: crowd.ts)
-  const figures =
-    job.step === CROWD_AT ? onGrid(table.side, () => farCrowd(table, table.ox, table.oz, table.part)) : undefined;
+  // (the people of the first far step stand on the table's ground as on the ground the piece was built on, the
+  // persons of the towns in its towns, and the farmers among them on their town's furlongs: crowd.ts)
+  const figures = job.step === CROWD_AT ? await tableCrowd(table, job.base, job.year) : undefined;
   return {
     table,
     scene: {
@@ -332,7 +339,11 @@ async function prefetch(job: PieceJob) {
   if (job.glide && job.small && job.faces && job.step >= GLIDES_FROM) void tableOver(job);
 }
 
-self.onmessage = (e: MessageEvent<PieceJob | WarmJob | CancelJob>) => {
+self.onmessage = (e: MessageEvent<PieceJob | WarmJob | CancelJob | PersonsNews>) => {
+  if ('persons' in e.data) {
+    for (const list of e.data.persons) setPlacePeople(list, e.data.year);
+    return;
+  }
   // (a piece asked for meanwhile waits for the same loads, which each happen once)
   if ('warm' in e.data) {
     void warmPieces(e.data).catch(() => undefined);
@@ -404,6 +415,7 @@ async function build(job: PieceJob) {
           water: sea(built.water),
           raised: (glides ? flat : loose)(built.raised!),
           figures: built.figures,
+          season: built.season,
           cells: built.cells.map((c) => ({ ...c, far: flat(c.far) })),
           counts: built.counts,
         }
@@ -466,6 +478,8 @@ async function build(job: PieceJob) {
       .concat(
         scene.figures ? [scene.figures.a, scene.figures.b, scene.figures.c, scene.figures.d, scene.figures.e] : [],
       )
+      .concat(scene.figures?.at && scene.figures.plan ? [scene.figures.at, scene.figures.plan] : [])
+      .concat(scene.season ? [scene.season.cols] : [])
       .map((a) => (a as Float32Array).buffer)
       .filter((buf) => buf.byteLength > 0);
     // (summed before the lists are handed over)

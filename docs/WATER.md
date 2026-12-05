@@ -4,7 +4,10 @@ The sea, lakes and rivers of the 3D world are drawn by one material (`src/lookpr
 colour, surface and what it gives back come from `src/lookprobe/sea.ts`. EU5's map is the bar of quality for how
 the water changes with the distance (as a comparison only: nothing of its look or assets is copied); its colours are
 the model's own, as clear and full as the land's. Since round 5 the water is calmer than EU5's from its nearest
-distance on, as the low-poly worlds' water is, and its coasts have foam (Ramon's word, 20 November 2026).
+distance on, as the low-poly worlds' water is, and its coasts have foam (Ramon's word, 20 November 2026); since
+round 6 the foam runs in smooth bows, since round 8 the bed shows through the shallows and the open water is rippled,
+since round 9 the lakes and rivers above the sea have the sea's water too (until then they were flat sheets of
+one colour, drawn as the land is), and since round 10 a depth has one colour at every distance.
 
 ## The gauntlet
 
@@ -21,7 +24,7 @@ From some 36000 blocks across on the realms' paper map takes over (its sea: `src
 
 `tools/lookprobe/gauntlet_water.py` finds the water in a picture (blue to cyan, not grey; foam and boats inside it
 count as water, small islands do not) and measures, by each dot's distance from the shore, seven rows per scene, and
-three more where the water moves (the diorama: pictures at 0, 1/30 and 0.5 seconds, `water_frames.mjs`):
+four more where the water moves (the diorama: pictures at 0, 1/30 and 0.5 seconds, `water_frames.mjs`):
 
 | row | what | bar | EU5 |
 | --- | --- | --- | --- |
@@ -34,7 +37,8 @@ three more where the water moves (the diorama: pictures at 0, 1/30 and 0.5 secon
 | Flocken | share of the water at least 14 lighter than its surroundings (white strokes, glints) | 0.05–1 % diorama, ≤ 0.05 % farther | 0.07–0.39 % nearest, 0 farther |
 | Bewegung | mean change of the water's lightness in half a second | ≥ 0.8 | none (no moving pictures) |
 | Flimmern | share of the water whose lightness changes by more than 20 from one picture to the next (1/30 s) | ≤ 0.3 % | none |
-| Schaumsaum | how many points of % more of the water within 4 columns of the shore is white (saturation < 0.3, L > 72) than of the open water, over the three pictures | ≥ 1.0 | none (round 4: 0.42 Valencia, 0.14 Venice) |
+| Schaumsaum | how many points of % more of the water within 4 columns of the shore is white (saturation < 0.3, L > 72) than of the open water, over the three pictures | ≤ 1.0 (a least of 1.0 until round 8) | 0.1–0.9 nearest (rounds 5 and 6: 4–5) |
+| Schaumbögen | how many degrees the direction of the foam's lines (white shapes by the coast at least 40 dots long) turns to a dot along them, on the median | ≤ 1.3 | none (round 5: 2.2 Valencia, 2.1 Venice) |
 
 The saturation row holds the water to the rest of the world: the land of the model is far fuller in colour than
 EU5's, so its water must be too (EU5's water is about as full as its land, or fuller). It counts HSV's saturation,
@@ -53,6 +57,107 @@ python3 tools/lookprobe/gauntlet_water.py some.png[:x0,y0,x1,y1]                
 PROBE_URL=http://localhost:5199 node tools/lookprobe/water_frames.mjs /tmp/w/d60 "lon=-0.33&lat=39.45&wide=60" 36x0.0833
                                                                    # a row of stills of the moving water (3 s)
 ```
+
+## Round 10 (22 November 2026): one colour for a depth, a deeper offing
+
+Ramon's "ok" to what was still open after round 9: the tone of the open sea from near, and the colour tipping from
+teal to blue as the view rises.
+
+- **One colour for a depth at every distance.** Round 9 gave each stop of `RAMP` a second, greener colour for the
+  near view, which gave way to the first within one doubling of the distance (130 to 280 blocks across). A lake went
+  from hue 235° at 100 blocks across to 252° at 300. EU5's water changes its colour with the depth, not with the
+  distance (213° over its shallows, 242° to 261° over deep water, in its nearest views alike). `RAMP` has one set of
+  colours again, halfway in CIELAB between the two sets of round 9. The lake is 244° to 245° from 100 to 450 blocks
+  across; the far views are 4° to 5° less violet than they were (Attica 1000: 255°, was 260°).
+- **The offing's depth fades evenly.** From near the sea is at least as deep in colour as it lies from the coast
+  (`OFFING`). That went by the near view's switch too; it now fades over three doublings (`NEAR_UNTIL`, 150 to 1200
+  blocks across in a picture 1672 dots wide), so a shallow sea does not grow lighter at once as the view rises.
+- **A deeper offing** (`OFFING` 0.1 to 0.55 over 3 to 60 blocks, was 0.06 to 0.5 over 4 to 80) and **quieter
+  ripples**: the strokes of lighter water are a third fainter and their troughs twice as dark (`RIPPLE_SHARE` 0.2,
+  `TROUGH` 0.16, were 0.3 and 0.08). The strokes lay on the water as the white lines of a drawing; EU5's ripples have
+  a light and a dark side.
+
+Measured as in round 9 (EU5's nearest views | round 9 | round 10, at Valencia 60, Venice 100 and 190): the open
+water's colour L 43–61, a −3 to −19, b −11 to −21 | 54–58, −18 to −22, −16 to −23 | 53–55, −17 to −19, −19 to −25;
+the lightness blurred over 25 dots, between its 5th and 95th hundredth, 11–21 | 9–13 | 8–16 (Valencia 16, Venice 10
+and 8: the lagoon is no less even than it was). The gauntlet is 43 of 43; Valencia's open hue is 229° (was 217°, at
+the bar's green end). Still short of EU5: over deep water its near sea is darker and greyer (L 42 to 44, chroma 14
+to 21 in two of its nearest views; ours is L 53 to 55, chroma 27 to 28), and it has soft foam round its whitecaps;
+Venice's lagoon is still a light, even blue from 300 blocks across; WebGPU and retina were not seen in the cloud.
+Before and after: project files `wasser/runden/runde10_*`.
+
+## Round 9 (21 November 2026): lakes and rivers, a greener near sea
+
+Ramon's "weiter" after round 8. Two things were open: water above the sea had none of the new water, and the open sea
+from near was one light blue beyond its shallows, bluer than EU5's.
+
+- **Lakes and rivers.** Water above the sea (terrain.ts `buildWater`, the stage's `raised`) was drawn with the land's
+  material: a flat sheet of its corners' colour. It now has three materials of its own (`stage/materials.ts`: `lake`
+  for its lists, `lakeSinking` for lists that glide between two steps of the view, `lakeFreed` for its rectangles on
+  no grid) with the sea's colour, swell, ripples, flecks and glitter. It gives the open sky back, not the mirror's
+  picture, which is taken at the sea's level. The depth picture knows no depth there, so the water is as deep in
+  colour as it lies from its banks (`INLAND`), over a bed that falls steeply (`BED_INLAND_*`: under the sea's
+  shelving bed a river three columns wide was a pale band); no surf runs up its banks. The upright sheets of its
+  falls stay as they were. Seen at Lake Geneva from 100 to 1200 blocks across and at Paris from 60 to 420: no jump
+  from one step of the view to the next.
+- **The near sea's colour.** Each stop of `RAMP` has a second colour for the near view (until round 10): greener, a
+  teal that darkens to a slate blue. It darkens faster and further into the offing (`OFFING` 0.06 to 0.5 over 4 to 80 blocks, was 0.1
+  to 0.34 over 8 to 110) and lies in lighter and darker patches over the bed's banks and hollows (`RELIEF`,
+  `bedRelief`). From some 300 blocks across nothing changes.
+- **Fine stripes.** The steeper fall into the offing showed dotted stripes a few dots apart. The width of a dot of the
+  depth picture was reckoned from how far the place on the picture moves from one dot of the view to the next; from
+  near that is a thousandth of a dot of the picture, a few steps of what a 32 bit number holds of a place on the
+  whole map, and the width came out a quarter off from dot to dot. `sea_depth.ts` now reckons it from the view's step
+  in finest blocks (exact) and the stage's place on the picture.
+
+Measured with one script on pictures cut to their water (EU5's nearest views | round 8 | round 9, at Valencia 60,
+Venice 100 and 190): the open water's colour L 43–61, a −3 to −19, b −11 to −21 | 56–59, −17 to −21, −21 to −26 |
+54–58, −18 to −22, −16 to −23; the lightness of the water blurred over 25 dots, between its 5th and 95th hundredth,
+11–21 | 7–8 | 9–13. The gauntlet is 43 of 43; Valencia's open hue is 217°, at the green end of its bar (215°) and of
+EU5's pictures. Still short of EU5: its near water is deeper and richer in tone, with soft foam round its whitecaps;
+the colour changes more than before between the near view and 300 blocks across; WebGPU, retina and a lake's glide
+between two steps were not seen in the cloud. Before and after: project files `wasser/runden/runde9_*`.
+
+## Round 8 (21 November 2026): the near water itself
+
+Ramon, on a sketch of piers and boats that was to liven up the coast: "das wasser ist das problem nicht die umgebung".
+(Round 7, a set of low-poly prototypes, was turned down and is not in the game.)
+
+- **The bed shows through the shallows** (`sea_bed.ts`): sand at the water's edge, turquoise over it, then the sea's
+  blue, by Beer-Lambert's law over a bed that falls evenly from the water's edge, flat or steep by the depth picture.
+- **Ripples** under the flecks: the flecks' own waves at a lower line, as strokes of lighter water with darker
+  troughs; the flecks are half as large and come in groups that drift at the waves' group velocity. The swell is two
+  and a half times fainter.
+- **The shore:** a thin line at the water's edge and faint lines coming in, where rounds 5 and 6 had two thick rows
+  of foam. The gauntlet's foam row turned round with it: a most of 1.0, read off EU5's nearest pictures.
+
+Before and after: project files `wasser/runden/runde8_*`.
+
+## Round 6 (21 November 2026): the foam in smooth bows, clear flecks
+
+Ramon asked "bist du glücklich mit der grafik?", and from near the answer was no: the lines of foam ran in zigzags,
+and the open water had grey smudges among its white strokes.
+
+- **Why the lines were jagged.** The distance to the coast is read from the colour of the water's corners, and the
+  stage has those as bytes (`worldprobe/small.ts`). WATER_SHALLOW and WATER_DEEP differ by 3 % in their green to
+  their blue, which the bytes tell in some seven steps: a corner's distance is off by a quarter of a column on the
+  mean, each corner its own way, and a line drawn by it kinks at every corner.
+- **The corners' distance, smoothed** (`sea_corners.ts`): where the stage makes the mesh of the sea's faces, each
+  corner takes the distance of the plane that fits the corners within 3 columns of it best. The faces carry it as a
+  byte to a corner beside their colours, and `sea_shore.ts` draws the foam by it. A plane, not a mean: a piece knows
+  its own sea alone, and at its edge a mean lies to one side, so that the lines of two pieces would not meet. On a
+  coast that bends, the smoothed distance is off by 0.07 of a column (the bytes' own: 0.25) and two pieces agree at
+  their edge to 0.04 (`tests/worldprobe/sea_corners.test.ts`). It takes under 10 ms for a piece that is all coast,
+  and next to nothing for a piece of open sea; the pieces' key does not change (the stage's code, not the builders').
+- **The lines** run on to where the land's edge shows (1.9 columns, was 2.2) and are gone as they meet it; they are
+  white (were 0.9 of it), thinner towards the ends of their dashes, sway a little along the coast, each of the two its
+  own way, and the wash lies behind them, out to sea (it lay before them).
+- **The flecks** of two octaves were drawn each by itself and then mixed: one half faded in was a grey smudge. Now
+  the two octaves' waves are added first and the flecks drawn of the sum: every fleck is white.
+
+The gauntlet has a row for the bows (Schaumbögen: how fast the foam's lines turn, in degrees to a dot along them). It
+was 43 of 43, round 5 by the same bars 41 of 43 (its foam turned 2.2 and 2.1 degrees to a dot, now 0.9 and 1.0). Before
+and after, and the foam coming in: project files `wasser/runden/runde6_*`.
 
 ## Round 5 (20 November 2026): calm water, foam along the coast
 

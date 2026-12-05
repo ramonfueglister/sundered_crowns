@@ -1,5 +1,7 @@
 // Static world data (geography). Built once from the baked map files; identical in browser and world server.
 import { participation } from './systems/work';
+import { agricultureLabour } from './people/country_folk';
+import { AGRICULTURE } from './systems/hamlets';
 import { deName } from './content/names_de';
 import { refineNames } from './content/placenames';
 import { TERRAINS, RESOURCE_INDEX } from './geo';
@@ -174,6 +176,10 @@ export class World {
   /** the chronicle of rulers of the start year of the world this build plays (src/sim/content/chronicle.ts), null
    *  without one: then no realm has a holder. Set by the loader (tools/sim/load.ts) */
   chronicle: Chronicle | null = null;
+  /** how the persons of the chronicle die (src/sim/systems/rulers.ts): 'chronicle' on the days of the sources (the
+   *  game), 'drawn' on days of their own from the life table and the rate of murder of rulers, the chronicle being
+   *  only the plan (a free world to measure how far a world goes from history: tools/sim/drift_check.ts) */
+  rulerDeaths: 'chronicle' | 'drawn' = 'chronicle';
   /** the chronicle of borders of the start year (src/sim/content/borders.ts), null without one: then the borders stay
    *  as the setup has them. Set by the loader (tools/sim/load.ts) */
   borders: Borders | null = null;
@@ -184,6 +190,9 @@ export class World {
    *  than the building ground and nothing said of steps and buildings), null without one: then the land register
    *  lays its hamlets by the building ground, as far as that reaches */
   dry: Ground | null = null;
+  /** the rivers round the towns of the start year (public/data/rivers_<year>.json: a river's water, not a lake's or
+   *  the sea's), null without one: then the towns have no bridges */
+  riverGround: Ground | null = null;
   /** the ground round the towns of the start year that the fields can lie on (public/data/tilth_<year>.json,
    *  src/sim/content/tilth.ts), null without one: then the land register lays the fields round the hamlets without
    *  regard to the ground */
@@ -192,6 +201,10 @@ export class World {
    *  before it; src/sim/roads.ts), null without any: then goods go over land on the straight line between places.
    *  Set by the loader (tools/sim/load.ts) */
   ways: WayNet | null = null;
+  /** the farming year of every land place (FARM_YEAR, src/sim/people/farm_year.ts: by its region and its climate,
+   *  public/data/place_climate.json), null without the climate: then every place follows the north's. Set by the
+   *  loader (tools/sim/load.ts) */
+  farmYear: Uint8Array | null = null;
   constructor(geo: GeoJson, wj: WorldJson, land: LandJson, cultivation: CultivationJson, economy: EconomySetup) {
     this.W = geo.W;
     this.H = geo.H;
@@ -239,6 +252,7 @@ export class World {
       { clock, rules } = economyRulesOf(t);
     participation.men = t.inputs.participation.value.men;
     participation.women = t.inputs.participation.value.women;
+    agricultureLabour.share = t.inputs.labour_share.value[AGRICULTURE];
     this.cityEconomies = { year: t.year, scale: t.scale.value, clock, rules, foodNeed: foodNeedCost(t), table: t };
     this.names = new Array(N);
     for (let i = 0; i < N; i++) this.names[i] = (i < L ? wj.name[i] : geo.loc.name[i]) || `#${i}`;

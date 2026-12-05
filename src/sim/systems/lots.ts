@@ -21,7 +21,8 @@ import { createTable, spawn } from '../ecs';
 import { citiesOf } from '../content/cities';
 import { SCALE } from '../scale';
 import { townGround, parcelSize, footprint, FRONT, type Parcel, type ParcelSize } from '../settlement/rule';
-import { layTown, planDraw, streetReach, type Street, type Town, type Tuning } from '../settlement/streets';
+import { layTown, planDraw, streetReach, type Tuning } from '../settlement/streets';
+import type { Street, Town } from '../settlement/town_layout';
 import { GROUND, groundBlocks } from '../settlement/plan_ground';
 import { waysOf } from '../content/town_ways';
 import { planOf } from '../content/town_plans';
@@ -30,19 +31,20 @@ import { widened, type Ground } from '../content/ground';
 import { LANDMARK_GAP, aloneLandmarks, coreLandmarks, edgeLandmarks, latinAt, newLandmarks, residenceAt, writeLandmarks, type Laid, type LandmarkGround } from './landmarks';
 import { LANDMARK_KIND, URBAN } from '../settlement/landmarks';
 import { namedOf } from '../content/landmarks';
+import { countryFolk } from '../people/country_folk';
 
 /** The families of each town of the start year, in the order of the towns (src/sim/content/cities.ts): those who
  *  live in it (`families`, lowest id first) with their persons, and those who live from agriculture and live in its
  *  hamlets outside the walls (`farmers`; `family.hamlet`, src/sim/systems/hamlets.ts) with theirs. The people were
  *  founded town by town (src/sim/systems/people.ts), so the persons of a town are the next `round(people / SCALE)`
- *  ids; a family stores only its place, and a place may hold several towns. Holds while nobody has been born or has
+ *  ids and those of its villages the next `countryFolk` of them (src/sim/people/country_folk.ts); a family stores only its place, and a place may hold several towns. Holds while nobody has been born or has
  *  moved since the founding. */
 export function townFamilies(s: WorldState): { families: number[]; persons: number; farmers: number[]; farmPersons: number }[] {
   const P = s.person.cols, F = s.family.cols, out: { families: number[]; persons: number; farmers: number[]; farmPersons: number }[] = [];
   const order = (set: Set<number>) => [...set].sort((a, b) => a - b);
   let id = 0;
   for (const city of citiesOf(s.startYear)) {
-    const n = Math.round(city.people / SCALE), town = new Set<number>(), farm = new Set<number>();
+    const t = Math.round(city.people / SCALE), n = t + countryFolk(t), town = new Set<number>(), farm = new Set<number>();
     let persons = 0, farmPersons = 0;
     for (const end = id + n; id < end; id++) {
       const f = P.family[id];
@@ -268,7 +270,7 @@ function seatTowns(year: number): Set<number> {
 function layEdge(s: WorldState, city: { place: number; site: number; people: number }, g: Ground | null, seats: Set<number>): void {
   const known = namedOf(s.startYear).some((n) => n.site === city.site && (n.kind === LANDMARK_KIND.castle || n.kind === LANDMARK_KIND.palace || n.seat));
   const residence = seats.has(city.site) && !known ? residenceAt(s, city.place) : null;
-  writeLandmarks(s, city.place, city.site, edgeLandmarks(latinAt(s, city.place), city.people, residence, takenOf(s, city.site), landmarkGround(registerGround(s, g, city.site), city.site)));
+  writeLandmarks(s, city.place, city.site, edgeLandmarks(latinAt(s, city.place), city.people, residence, takenOf(s, city.site), landmarkGround(registerGround(s, g, city.site), city.site), !!planOf(s.startYear, city.site)?.around));
 }
 
 /**
@@ -329,7 +331,9 @@ export function foundLots(s: WorldState, ground?: Ground | null, dry?: Ground | 
   const g = widened(ground && ground.year === s.startYear ? ground : null, wide);
   const cities = citiesOf(s.startYear), towns = cities.length ? townFamilies(s) : [];
   const farmersOfPlace = new Map<number, number>();
-  cities.forEach((city, k) => farmersOfPlace.set(city.place, (farmersOfPlace.get(city.place) ?? 0) + towns[k].farmPersons));
+  cities.forEach((city, k) => {
+    farmersOfPlace.set(city.place, (farmersOfPlace.get(city.place) ?? 0) + towns[k].farmPersons);
+  });
   const seats = seatTowns(s.startYear);
   cities.forEach((city, k) => {
     const { families, persons, farmers, farmPersons } = towns[k];
@@ -384,7 +388,7 @@ export function foundLots(s: WorldState, ground?: Ground | null, dry?: Ground | 
     const town: Box = { x: 0, z: 0, w: 2 * Math.max(half, reach), d: 2 * Math.max(half, reach) }, taken: Box[] = [];
     const size = families.length ? parcelSize(townGround(persons, city.site), families.length) : null;
     const on = (q: Ground | null) => (size ? onPlan(q, s.startYear, city.site, families.length, size) : q);
-    const hg = wide?.has(city.site) ? on(wide) : g?.has(city.site) ? on(g) : null, surveyed = !!hg;
+    const hg = wide?.has(city.site) ? on(wide) : g?.has(city.site) ? on(g) : null, surveyed = !!hg, lagoon = !!planOf(s.startYear, city.site)?.around;
     let next = 0, free: ReturnType<typeof allFree> | null = null;
     sizes.forEach((farms, h) => {
       const box = hamletBox(farms), lay = layFarms(farms);
@@ -408,13 +412,13 @@ export function foundLots(s: WorldState, ground?: Ground | null, dry?: Ground | 
         if (n === farms) break;
       }
       // the nearest clear spot farther out (`whole`: one that carries all the farmhouses)
-      const farther = (whole: boolean) => {
+      const farther = (whole: boolean, far = HAMLET_FAR) => {
         if (whole) free ??= allFree(hg!, city.site);
         // a hamlet lies on whole blocks, so the strips of its farmhouses keep their place in it wherever it lies
         const strips = whole ? lay.map((p) => houseStrip(hg!.metresPerBlock, p, FARM)) : [];
         const bx = Math.round(spots[h].x / METRES_PER_BLOCK), bz = Math.round(spots[h].z / METRES_PER_BLOCK);
         let best = Infinity, hit: { x: number; z: number } | null = null;
-        for (let ring = HAMLET_SEARCH + 1; ring <= HAMLET_FAR && ring * ring < best; ring++) {
+        for (let ring = HAMLET_SEARCH + 1; ring <= far && ring * ring < best; ring++) {
           for (let dz = -ring; dz <= ring; dz++) for (let dx = -ring; dx <= ring; dx += Math.abs(dz) === ring ? 1 : 2 * ring) { // the blocks of the ring only
             if (dx * dx + dz * dz >= best) continue;
             const x = spots[h].x + dx * METRES_PER_BLOCK, z = spots[h].z + dz * METRES_PER_BLOCK;
@@ -424,12 +428,13 @@ export function foundLots(s: WorldState, ground?: Ground | null, dry?: Ground | 
         return hit;
       };
       if (at && surveyed && most < farms) { // near its own spot the ground does not carry every farmhouse
-        const dryer = farther(true);
+        const dryer = farther(true) ?? (most || !lagoon ? null : farther(true, hg!.reach(city.site)));
         if (dryer) { at = dryer; most = farms; }
       }
       if (!at) { // no clear spot near its own: the nearest clear one farther out, on ground that carries it if there is
         found.crowded++;
-        at = (surveyed ? farther(true) : null) ?? farther(false) ?? spots[h];
+        // (a town in a lagoon: the nearest island or shore that carries it, as far as its ground is known)
+        at = (surveyed ? (farther(true) ?? (lagoon ? farther(true, hg!.reach(city.site)) : null)) : null) ?? farther(false) ?? spots[h];
         most = surveyed ? carried(at.x, at.z) : farms;
       }
       if (surveyed && most < farms) found.rough++;

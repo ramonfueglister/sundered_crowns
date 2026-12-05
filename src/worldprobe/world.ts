@@ -12,20 +12,21 @@ import { type Part, WATER_SHALLOW, sideTopAt } from '../lookprobe/terrain';
 import { type Climate, FIELDS_KNOWN, KIND, Land, WOODS_KNOWN, climateAt, snowLineAt, treeLineAt } from './climate';
 import { type Arable, arableAt } from './arable';
 import { fieldsByLot, layPlanGrounds, lotKey, type TownParcels } from './lots';
-import { shownOf } from './landmarks';
+import { WORSHIP, shownOf } from './landmarks';
 import { FIELD_LOT, GEWANN } from '../sim/settlement/fields';
 import { type Forest, WOOD, conifersAt, forestAt, leanOf, stand, tilth } from './forest';
 import { type Rural, ruralAt } from './rural';
 import { HAMLET_TURN, type HamletLands, hamletAt, hamletsOf } from './hamlets';
-import { BARE, FINER, FINER_STEPS, SNOW_LINE, TINT, TREE_LINE, WOODS, blockOfCell, cellOfBlock, lineShift, paleFrom, rockAt, woodsUntil } from './land';
+import { BARE, FINER, FINER_STEPS, SNOW_LINE, TINT, TREE_LINE, WOODS, averaged, blockOfCell, cellOfBlock, lineShift, paleFrom, rockAt, woodsUntil } from './land';
 import { type Region, Water, cellOf, latOf, sample, waterAt } from './region';
-import { type Cover, HOUSES_UNTIL, type Woods, coverLand, lotFill } from './far';
+import { type Cover, HOUSES_UNTIL, MODELS_UNTIL, type Woods, coverLand, lotFill } from './far';
 import { drawGround } from './table';
 import { CROWD_AT, farCrowd } from './crowd';
 import { TREE_NUMBERS, crownTallAt } from './trees';
 import { unshade } from './mean';
 import { FARMS, FIELD_GROUND, LOT_BLOCKS, LOT_FILL, type Lot, type Monument, PEOPLE_PER_PERSON, type Settled, type Site, type Survey, type Told, farmsFor, firstHalf, raise, settle } from './settle';
 import { type Columns, columnsOf } from './nearground';
+import { farmYearsAt, seasonMap, withFarmYears } from './season_codes';
 import { MONUMENTS, bridge, m, modelOf, styleOf } from '../buildings';
 import { FAR_FROM_ROADS, ROAD_KINDS, ROAD_SHOWS, type Road, relaxPoints, roadOn, roadsIn, wayOnGround } from './roads';
 import { Matrix4 } from 'three';
@@ -94,13 +95,17 @@ const RIVER_HALF = 0.5, BROOK_HALF = 0.3;
  * through: by its width as a share of the block, STREAM_SEEN times that for the banks that show with it, and never
  * less than STREAM_LEAST, so that its line can be followed. The greatest rivers of a step stay water: by the data's
  * step (1 is the first coarser than the land's cells) those of at most this rank, the rivers that are still there
- * two steps farther out (tools/worldprobe/build_overviews.py RANK).
+ * two steps farther out (tools/worldprobe/build_overviews.py RANK). (A brook is 0.6 blocks wide at the second far
+ * step: as a row of water a block wide, with its banks, it was twice as wide as at the first far step, where it is
+ * 1.2 of that step's blocks and a row of its own, and the border between them doubled it at once.)
  */
-const STREAM_BELOW = 0.4, STREAM_SEEN = 1.5, STREAM_LEAST = 0.35, STREAM_RANK: Record<number, number> = { 1: 8, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 2 };
+const STREAM_BELOW = 1, STREAM_SEEN = 1.5, STREAM_LEAST = 0.35, STREAM_RANK: Record<number, number> = { 1: 8, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2, 7: 2 };
 /** trees stand on a world grid of this pitch, each moved a little off its point */
 const TREE_PITCH = 2.4;
 /** what far.ts lays on a column (far.ts KINDS) that stands on the ground: houses, walls, great buildings, crops and woods; fallow soil is the ground's own */
 const STANDS: ReadonlySet<number> = new Set([1, 2, 3, 5, 6, 7, 8, 9]);
+/** what far.ts lays on a column (far.ts KINDS) that is woods */
+const WOODED: ReadonlySet<number> = new Set([8, 9]);
 /** of the places for a tree, this share carries one on the open land (single trees), and this much more inside a wood: the woods stand closed, the land between them is clear */
 const STRAY_TREES = 0.01, CLOSED = 0.88;
 /** from afar a way's band is at least this many blocks to each side of its line, by kind (track, road, highway) */
@@ -206,21 +211,6 @@ const columnAt = (x: number, z: number) => idx(Math.max(0, Math.min(N - 1, Math.
 const fieldAt = (field: Float32Array | Int16Array | Uint8Array, x: number, z: number) => field[columnAt(x, z)];
 /** blocks above the plain of a height in metres, where the lines of the climate are shifted by `by`; `flatter` is the step's */
 function levelFor(m: number, by: number, flatter: number) { const treeLine = TREE_LINE + by; return (Math.max(0, (Math.min(m, treeLine) - PLAIN) / METRES_PER_BLOCK) + Math.max(0, m - treeLine) / METRES_PER_BLOCK_HIGH) / flatter; }
-/** a field averaged over a square of blocks reaching `reach` to each side */
-function averaged(field: Float32Array, reach: number) {
-  const out = new Float32Array(N * N);
-  for (let z = 0; z < N; z++) {
-    const z0 = Math.max(0, z - reach), z1 = Math.min(N - 1, z + reach);
-    for (let x = 0; x < N; x++) {
-      const x0 = Math.max(0, x - reach), x1 = Math.min(N - 1, x + reach);
-      let sum = 0;
-      for (let v = z0; v <= z1; v++) for (let u = v * N + x0, end = v * N + x1; u <= end; u++) sum += field[u];
-      out[z * N + x] = sum / ((z1 - z0 + 1) * (x1 - x0 + 1));
-    }
-  }
-  return out;
-}
-
 /** what `buildWorld` reads of the map for every column */
 interface Reading { metres: Float32Array; kind: Uint8Array; shift: Float32Array; lat: Float32Array; snow: Float32Array; woodsEnd: Float32Array; dark: Float32Array | null; land: Uint8Array }
 /** Fills `c`: real height, water class and latitude of every column, taken at its centre, and the lines and the kind of land of its climate (see `buildWorld`). */
@@ -320,10 +310,10 @@ class WorldTraits implements GroundTraits {
   readonly crownTall: number;
   readonly houses: GroundTraits['houses'];
   readonly trees: GroundTraits['trees'];
-  readonly crops: GroundTraits['crops'];
-  readonly quarters: GroundTraits['quarters'];
+  readonly crops: GroundTraits['crops']; readonly furlongs: GroundTraits['furlongs'];
+  readonly quarters: GroundTraits['quarters']; readonly towns: GroundTraits['towns']; readonly season: GroundTraits['season'];
   constructor(step: number, private readonly town: Uint8Array, private readonly field: Uint8Array | null, private readonly mean: Cover | undefined, private readonly land: Uint8Array, private readonly metres: Float32Array, private readonly snow: Float32Array, private readonly massifs: Massifs, private readonly roads: Float32Array | null) {
-    this.sideTop = sideTopAt(step); this.crownTall = crownTallAt(step); this.houses = mean?.houses; this.trees = mean?.trees; this.crops = mean?.crops; this.quarters = mean?.quarters;
+    this.sideTop = sideTopAt(step); this.crownTall = crownTallAt(step); this.houses = mean?.houses; this.trees = mean?.trees; this.crops = mean?.crops; this.furlongs = mean?.furlongs; this.quarters = mean?.quarters; this.towns = mean?.towns; this.season = mean?.season;
   }
   city(x: number, z: number) { return fieldAt(this.town, x, z) === 1; }
   plaza() { return Infinity; }
@@ -333,7 +323,7 @@ class WorldTraits implements GroundTraits {
     const cover = this.mean;
     if (!cover) return null;
     const i = idx(x, z);
-    return cover.has[i] ? { top: [cover.top[i * 3], cover.top[i * 3 + 1], cover.top[i * 3 + 2]] as const, side: [cover.side[i * 3], cover.side[i * 3 + 1], cover.side[i * 3 + 2]] as const, rise: cover.rise[i], share: cover.share[i], stands: !cover.kind || STANDS.has(cover.kind[i]) } : null;
+    return cover.has[i] ? { top: [cover.top[i * 3], cover.top[i * 3 + 1], cover.top[i * 3 + 2]] as const, side: [cover.side[i * 3], cover.side[i * 3 + 1], cover.side[i * 3 + 2]] as const, rise: cover.rise[i], share: cover.share[i], stands: !cover.kind || STANDS.has(cover.kind[i]), trees: !cover.kind || WOODED.has(cover.kind[i]) } : null;
   }
   /** the low country is sun-bleached, the mountain meadows are green */
   bleach(x: number, z: number) { return smooth(900, 200, fieldAt(this.metres, x, z)); }
@@ -589,11 +579,11 @@ export function buildWorld(region: Region, piece: Piece, places: readonly Place[
     const at = toGround(...cellOf(region, p.lon, p.lat));
     // (with the parcels of its register: the finest step builds on them, the far steps that draw houses pave its streets)
     const site: Site = { id, at, size: p.size, pop: h ? h.inside * PEOPLE_PER_PERSON : inhabitants.get(id) ?? p.pop1356, region: p.region, style: styleOf(p.region), lots: step <= HOUSES_UNTIL ? parcels?.get(id) : undefined };
-    // its landmarks, where the register has them: then they are its great buildings and churches
-    const marks = step === 0 ? parcels?.get(id)?.landmarks : undefined;
+    // its landmarks, where the register has them: then they are its great buildings and churches (also where far_marks.ts draws them again)
+    const marks = step <= MODELS_UNTIL ? parcels?.get(id)?.landmarks : undefined;
     if (marks) site.marks = marks.flatMap(([kind, x, z, w, d, named, , start, end, ruined]) => {
       const shown = shownOf(kind, named, w, d, start, end, ruined, parcels!.year ?? 1291, site.style, models);
-      return shown ? [{ x, z, model: shown.model, kind: KIND_COUNTED[kind] ?? 'landmark' }] : [];
+      return shown ? [{ x, z, model: shown.model, kind: KIND_COUNTED[kind] ?? 'landmark', worship: WORSHIP.has(kind) }] : [];
     });
     all.push(site);
     if (onGround(site.at)) sites.push(site);
@@ -725,7 +715,19 @@ export function buildWorld(region: Region, piece: Piece, places: readonly Place[
   };
   /** a farm is built as the place nearest to it builds */
   const farm = (x: number, z: number) => { let best = all[0]; for (const s of all) if (Math.hypot(s.at[0] - x, s.at[1] - z) < Math.hypot(best.at[0] - x, best.at[1] - z)) best = s; return best ?? { region: '', style: styleOf('') }; };
+  /** the farming year of the fields at a ground point (season_codes.ts) */
+  const farmYear = farmYearsAt((x, z) => farm(x, z).region, (x, z) => at(land, x, z) & KIND);
   let settled: Settled | undefined, cover: Cover | undefined;
+  // the landmarks of the register that stand alone, at their real place; without a register the monuments of
+  // landmarks.json that have a model (also where the far steps draw the finest step's models again: far_marks.ts)
+  if (step <= MODELS_UNTIL && parcels?.alone) parcels.alone.forEach(([kind, lat, lon, w, d, named, start, end, ruined], id) => {
+    const here = toGround(...cellOf(region, lon, lat)), shown = onGround(here) ? shownOf(kind, named, w, d, start, end, ruined, parcels.year ?? 1291, farm(here[0], here[1]).style, models) : null;
+    if (shown) monuments.push({ id: 4096 + id, at: here, model: shown.model, level: true });
+  });
+  else if (step <= MODELS_UNTIL) landmarks.forEach((l, id) => {
+    const here = toGround(...cellOf(region, l.lon, l.lat));
+    if (l.built_state !== 'not_yet_built' && onGround(here)) (MONUMENTS[l.id] ?? []).forEach((m, k) => monuments.push({ id: id * 8 + k, at: [here[0] + m.dx / 2 ** step, here[1] + m.dz / 2 ** step], model: modelOf(m, models) }));
+  });
   if (step > 0 && mean) {
     // the mean of the finer step, seen from above (mean.ts); what stands out of it raises the ground
     cover = mean;
@@ -734,7 +736,7 @@ export function buildWorld(region: Region, piece: Piece, places: readonly Place[
   }
   else if (step > 0) {
     // from farther away the towns, the fields and the woods are part of the ground
-    cover = coverLand(g, step, things, sites, { ploughed, laid: arable !== null || hamlets !== null, courses, field: fieldOf, vines, farm: (x, z) => farm(x, z).style.house, farms, own, clear: (x, z) => stream[idx(x, z)] > 0, woods: (x, z): Woods | null => {
+    cover = coverLand(g, step, things, sites, { monuments, ploughed, laid: arable !== null || hamlets !== null, courses, field: fieldOf, vines, farm: (x, z) => farm(x, z).style.house, farms, farmYear, own, clear: (x, z) => stream[idx(x, z)] > 0, woods: (x, z): Woods | null => {
       const i = idx(x, z), here = land[i] & KIND;
       if (metres[i] > woodsEnd[i]) return null;
       if (oasis(i)) return byWater(x, z, Math.max(1, Math.round(0.75 / cell))) ? { share: 0.8, crowns: PALM, tall: true } : null;
@@ -748,35 +750,28 @@ export function buildWorld(region: Region, piece: Piece, places: readonly Place[
     } });
   }
   // the rivers narrower than a block lie on what covers the ground: the blocks they run through take the water's colour
-  // (no woods stand on them: a stream shows as a line through a wood, as a river does)
+  // (from the third far step on no woods stand on them: a stream shows as a line through a wood, as a river does)
   if (cover) for (let i = 0; i < N * N; i++) {
     const wet = stream[i];
     if (wet && cover.trees) cover.trees.fill(0, i * TREE_NUMBERS, (i + 1) * TREE_NUMBERS);
     if (wet && cover.crops?.[i]) { cover.crops[i] = 0; g.mat[i] = Mat.Grass; }
     if (!wet || g.wet[i] || g.mat[i] === Mat.Rock || cover.town[i]) continue;
+    // (at the second far step a wood keeps its crowns over a stream: at the first the trees beside its water hide it)
+    if (step <= FINER_STEPS && cover.has[i] && WOODED.has(cover.kind?.[i] ?? 0)) continue;
     const was = cover.has[i] ? cover.share[i] * (1 - wet) : 0, all = wet + was;
     for (let k = 0; k < 3; k++) cover.top[i * 3 + k] = (WATER_SHALLOW[k] * wet + cover.top[i * 3 + k] * was) / all;
     if (!cover.has[i]) { cover.has[i] = 1; cover.rise[i] = 0; cover.side.set(WATER_SHALLOW, i * 3); }
     cover.share[i] = all;
   }
   if (step === 0) {
-    // the landmarks of the register that stand alone, at their real place; without a register the monuments of
-    // landmarks.json that have a model
-    if (parcels?.alone) parcels.alone.forEach(([kind, lat, lon, w, d, named, start, end, ruined], id) => {
-      const here = toGround(...cellOf(region, lon, lat)), shown = onGround(here) ? shownOf(kind, named, w, d, start, end, ruined, parcels.year ?? 1291, farm(here[0], here[1]).style, models) : null;
-      if (shown) monuments.push({ id: 4096 + id, at: here, model: shown.model, level: true });
-    });
-    else landmarks.forEach((l, id) => {
-      const here = toGround(...cellOf(region, l.lon, l.lat));
-      if (l.built_state !== 'not_yet_built' && onGround(here)) (MONUMENTS[l.id] ?? []).forEach((m, k) => monuments.push({ id: id * 8 + k, at: [here[0] + m.dx, here[1] + m.dz], model: modelOf(m, models) }));
-    });
     // the survey of the fields' ground: a furlong lies only where no woods stand (as the fields were laid before the register)
     const surveyed: Told | undefined = told?.room ? { ...told, room: (fits) => told.room!((lx, lz) => {
       const x0 = lx * FIELD_LOT.w - ox + (lz & 1 ? Math.floor(FIELD_LOT.w / 2) : 0) + 1, z0 = lz * FIELD_LOT.d - oz + 1, mx = x0 + GEWANN.w / 2, mz = z0 + GEWANN.d / 2;
       return mx >= 0 && mz >= 0 && mx < N && mz < N && fits(lx, lz) && wooded(mx, mz) < 0.5;
     }, { centre: fineOf, courses: (site) => { const p = places[site], at = p && toGround(...cellOf(region, p.lon, p.lat)); return at && onGround(at) ? courses(Math.floor(at[0]), Math.floor(at[1])) : null; } }) } : told;
+    told?.river?.((x, z) => inGrid(x, z) && g.wet[idx(x, z)] === 1 && kind[idx(x, z)] === Water.Land); // before a place fills it
     const built = settled = settle(g, things, sites, monuments, farm, ploughed, vines, counts, own, farms, courses, survey, surveyed, fieldOf);
-    // a survey of the building ground needs no more than the towns' ground
+    // a survey of the building ground needs no more than the towns' ground (and where the rivers run, for the bridges)
     if (survey || told) return { ground: new Batch(), things, water: new Batch(), cells: [], counts };
 
     // woods where the forest of the world's year stood (`wooded`), up to the tree line:
@@ -862,7 +857,9 @@ export function buildWorld(region: Region, piece: Piece, places: readonly Place[
   counts.triangles = ground.triangles + (carried?.triangles ?? 0) + water.triangles + raised.triangles + things.triangles + (standing?.triangles ?? 0) + cells.reduce((n, c) => n + c.far.triangles, 0);
   // the people of the towns, villages and fields: the finest step's, at the first far step too (crowd.ts); on the
   // coarser steps a block is wider than a person is tall
-  const figures = settled ? crowd(g, settled, own) : cover && step === CROWD_AT ? farCrowd({ ...g, town: cover.town, has: cover.has, quarters: cover.quarters, crops: cover.crops }, ox, oz, part) : undefined;
+  const figures = settled ? crowd(g, registered ? { ...settled, furlongs: registered.towns } : settled, own) : cover && step === CROWD_AT ? farCrowd({ ...g, town: cover.town, has: cover.has, quarters: cover.quarters, crops: cover.crops, furlongs: cover.furlongs, towns: cover.towns }, ox, oz, part, registered?.towns) : undefined;
   if (figures) counts.figures = figures.count;
-  return { ground, carried, things, water, raised, figures, cells, counts, standing };
+  // what each field column carries by the season, for the stage (season_codes.ts)
+  const season = seasonMap(settled ? withFarmYears(settled.season, N, part, farmYear) : cover?.season, g.h, N, part, cover);
+  return { ground, carried, things, water, raised, figures, cells, counts, standing, season };
 }

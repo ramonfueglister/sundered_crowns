@@ -18,7 +18,10 @@ computes is in the world: what a town shows must be state of the ECS.
 | 3 | The streets and the market of every town grow to its parcels (the street network in the state) | agreed by Ramon 18 Nov 2026 ("ja"); built in state 33 |
 | 4 | Every farmstead has its fields: the furlongs of each hamlet in the courses of its open field, a strip of each farmstead in every furlong | agreed by Ramon 19 Nov 2026 ("ok"); built in state 37. The world graphic draws only these fields round the towns |
 | 5 | The landmarks of every town at their real place and size: the church of its see, the great buildings known by name, the convents of the mendicants, the ruler's residence, the great abbeys alone | agreed by Ramon 19 Nov 2026 ("Ja, alles wie vorgeschlagen"); built in state 38. The world graphic draws only these landmarks |
-| – | Where a new house arises while the world runs; real plans of the large towns; walls and gates; bridges; building by players | not proposed yet |
+| 6 | Every town has its wall and gates: a ring round the town (or the walled share the sources know), open at water, a gate where a way crosses it | agreed by Ramon 21 Nov 2026 ("ja alle"); built in state 41. The world graphic draws only this wall |
+| 7 | The bridges of every town: where a street along a way meets a river, a bridge to the other bank, of stone where a source says so, none where the sources say ferry | agreed by Ramon 21 Nov 2026 ("ok"); built in state 42. The world graphic draws these bridges in the towns |
+| 8 | The country folk: a town has its people after Chandler, with the farmers of a town; the farmers its economy needs live in the hamlets round it | chosen by Ramon 22 Nov 2026 ("Ja, Dörfer fertig bauen", after a measured build); built in state 43 |
+| – | Where a new house arises while the world runs (town growth, to be discussed first); the bridges of the ways between the towns; more real plans of the large towns; building by players | not proposed yet |
 
 ## Feature 1: every family of a town has a parcel
 
@@ -110,8 +113,9 @@ Salé.
 - The measured towns keep their distance from the line when the world counts them differently (ratio 0.4 to 3.3).
 - All families of a town get equal parcels; who lives in the centre is the order of the ids.
 - One family a parcel. No source read on families per house; the narrowest attested front is not reached.
-- The law is fitted to the whole population of a town. The world applies it to the persons who live inside (the
-  farmers of the town live in hamlets), so its towns stand for real towns of 300 to 94,700 people.
+- The law is fitted to the whole population of a town. Up to state 41 the world applied it to the persons who lived
+  inside (the farmers of the town lived in hamlets, about three quarters of its persons); since feature 8 a town's
+  persons are its people after Chandler, of whom 1.6 % farm, so the law meets the population it was fitted to.
 - The law is fitted to western European towns of 1,000 to 200,000; Cairo (382,000) and towns outside western Europe
   are extrapolated.
 - The grid was a placeholder (no square, no bent streets, no wall), replaced by the streets of feature 3; the church
@@ -308,9 +312,9 @@ keeps its exact ground (feature 1): the step is the parcel's width divided by th
 |---|---|---|
 | street width | 6 × w × (1/√0.76 − 1): 6.6 / 9.3 / 21.1 m (smallest, median, widest of 1291) | as wide as the streets of feature 1's grid: Grenade's share of parcels round a block of two rows of six (Boerefijn 2000) |
 | market | a parcel deep, a lane round it | PLACEHOLDER, no measure of a market read |
-| r_c | 0.5 of the packed radius | calibrated: the blocks of the world of 1291 fall off as A^−1.87 above 200 m² (Dresden: A^−1.9, Lämmer et al. 2006; Barthelemy & Flammini 2008 get it with an exponential density of centres) |
-| join | 3 parcel depths | calibrated against the share of dead ends of medieval Paris (Vasserot, 0.10), with the landmarks of feature 5: 4 gives Paris 0.05 dead ends; 5 before feature 5 |
-| crossing | 2.5 parcel widths | calibrated against the share of crossings of medieval Paris (0.12), with the landmarks of feature 5: 2 makes 0.09, 2.5 makes 0.12; 2 before feature 5 |
+| r_c | 0.3 of the packed radius | calibrated: the blocks of the world of 1291 fall off as A^−1.89 above 200 m² (Dresden: A^−1.9, Lämmer et al. 2006; Barthelemy & Flammini 2008 get it with an exponential density of centres) |
+| join | 2.25 parcel depths | calibrated against the share of dead ends of medieval Paris (Vasserot, 0.10), with the townsfolk of feature 8; 3 with the landmarks of feature 5, 5 before |
+| crossing | 2 parcel widths | calibrated against the share of crossings of medieval Paris (0.12), with the townsfolk of feature 8; 2.5 with the landmarks of feature 5, 2 before |
 | served | 1 parcel depth | PLACEHOLDER: a spot this near a street takes its parcel there |
 | market search | 3 parcel depths | PLACEHOLDER |
 | ways | 1.5 px near, 3 px on, 30° | PLACEHOLDER: what reads the road map of 1291 as the ways of a town |
@@ -342,6 +346,34 @@ without what the world graphic built of its own, Paris's landmarks drawn togethe
 | **0.5, 3, 2.5 (chosen)** | 0.11 (0.08) | 0.77 (0.78) | 0.12 (0.15) |
 | 0.5, 5, 3 | 0.10 (0.05) | 0.78 (0.84) | 0.12 (0.11) |
 | 0.45, 5, 2.5 | 0.12 (0.05) | 0.73 (0.84) | 0.15 (0.10) |
+
+Recalibrated with feature 8 (22 Nov 2026): the towns hold their townsfolk, four to five times the families of before.
+Paris alone in brackets; τ of the blocks.
+
+| r_c, join, crossing | dead ends | T-junctions | crossings | τ |
+|---|---|---|---|---|
+| 0.5, 3, 2.5 (as before) | 0.14 (0.04) | 0.67 (0.87) | 0.19 (0.09) | 1.77 |
+| 0.5, 2, 2 | 0.18 (0.12) | 0.70 (0.78) | 0.12 (0.11) | 1.93 |
+| 0.4, 2, 2 | 0.15 (0.15) | 0.74 (0.78) | 0.11 (0.07) | 1.94 |
+| 0.3, 2.25, 2 | 0.14 (0.11) | 0.75 (0.79) | 0.11 (0.10) | 1.95 |
+| 0.3, 2.25, 1.9 | 0.14 (0.10) | 0.76 (0.81) | 0.10 (0.09) | 1.93 |
+| 0.35, 2.25, 2 | 0.14 (0.09) | 0.74 (0.82) | 0.13 (0.09) | 1.89 |
+| 0.6, 2.5, 2 | 0.15 (0.05) | 0.73 (0.87) | 0.12 (0.08) | 1.80 |
+
+Measured again once the dry ground round the towns reached as far as their hamlets in the end (the rebuild order
+tilth → lots → plan, run until the hamlets stay put): the ground that widens a town changed Paris most.
+
+| r_c, join, crossing | dead ends | T-junctions | crossings | τ |
+|---|---|---|---|---|
+| 0.35, 2.25, 2 (the set before) | 0.14 (0.16) | 0.74 (0.77) | 0.13 (0.07) | 1.89 |
+| 0.35, 2.5, 2.25 | 0.13 (0.08) | 0.72 (0.83) | 0.16 (0.09) | 1.86 |
+| 0.35, 2, 2 | 0.14 (0.19) | 0.74 (0.76) | 0.12 (0.05) | 1.94 |
+| 0.4, 2.5, 2 | 0.15 (0.08) | 0.75 (0.84) | 0.11 (0.08) | 1.86 |
+| 0.3, 2, 2 | 0.13 (0.14) | 0.76 (0.75) | 0.11 (0.11) | 1.99 |
+| **0.3, 2.25, 2 (chosen)** | 0.13 (0.13) | 0.76 (0.76) | 0.11 (0.11) | 1.95 |
+
+The chosen set lays out 6 towns without regard to the ground; every share lies within 0.05 of Paris's, the towns' and
+Paris's alike.
 
 ### Real plans
 
@@ -397,6 +429,21 @@ data/cadastre/venice_1808/) draws every building, courtyard, sottoportico and st
    Rialto spans (at the plan's size, and a block for the rounding), its blocks within the street's half width are
    land: a bridge. At the Rialto the Grand Canal is no wider than the span, so it is land there already, a flat
    crossing at the bridge's place.
+4. **The lagoon round it, as far as the world leaves room.** The register draws the town only; beyond it the map's
+   own land began at once, with straight shores where the register's sheet ended, and the hamlets and convents that
+   found no land stood in the water. Round the register, out to 6 km east, west, north and south of San Marco, the
+   lagoon is drawn at the same size as the town (`around`, cells of 0.03 radii): water but for the islands of the
+   lagoon and its mainland shore after OpenStreetMap (2026, ODbL; data/cadastre/venice_lagoon/), less the land made
+   after the register (OWN RULE, the list in cadastre_venice.py: the sacche, Tronchetto, the Stazione Marittima, the
+   Tresse, the Petroli, Forte Marghera, the islands without a name). The other towns stand where the world's scale sets
+   them (Ramon, 21 November 2026: "wir haben einen massstab und daran muss es angepasst werden"): Chioggia, Treviso and
+   Padua lie 180 to 260 blocks from Venice, nearer than the real lagoon is wide. So a cell of the register or the
+   lagoon that lies nearer another town of the world than Venice is open (`open`), and that town's own ground holds
+   there (OWN RULE: half-way between the towns). Murano, Sant'Erasmo and the Vignole stay; the Lido falls to Chioggia's
+   side, and to the west Venice meets Treviso's and Padua's land. Its islands keep today's shores, which have grown
+   since 1291. The hamlets of Venice look for an island or a shore that carries them as far as the ground is known when
+   there is none near their spot, and a convent whose bearing crosses only water takes the ground nearest the centre
+   (both OWN RULE, only for a town on the ground of its real plan: they stand on land).
 
 Venice in the world of 1291: its 48 families fit on its register (before: laid out without regard to the ground),
 238 streets, 1,868 m, the market 64 m from the centre. Its streets meet as Paris's do, not as Venice's: 0.03, 0.83,
@@ -684,9 +731,10 @@ Of the 40 buildings known by name in the towns, 17 stand at their spot, 23 moved
 where the water or one laid before took it. Of the 309 churches of a see without a name, 106 stand at the centre of
 their town, the others moved off it (median of all 16 m, nine in ten within 48 m).
 
-Two towns are laid out without regard to their ground (feature 1), but clear of their landmarks (before Venice's real
-plan read its ground there were three, with Venice): Aberdeen and Seville (a river, and the landmarks at their real place, leave too little ground on one bank). Before
-feature 5: Venice and Hormuz.
+Six towns are laid out without regard to their ground (feature 1), but clear of their landmarks: Baghdad, Dax,
+Hamburg, Seville, Strasbourg and Valladolid (a river, and the landmarks at their real place, leave too little ground
+on one bank for the townsfolk of feature 8). Before feature 8: Aberdeen and Seville; before Venice's real plan read
+its ground, Venice too; before feature 5: Venice and Hormuz.
 
 The building ground of the towns (`ground_<year>.json`) is surveyed before anything the world graphic builds of its
 own (`build_ground.ts`, settle.ts): before it had the graphic's church and towers at the centre of every town as
@@ -730,3 +778,278 @@ counts too (`widened`, from `dry_<year>.json`), so that the landmarks at its edg
 - The Wikipedia articles of the buildings known by name, for their place, size and years: among them the Lighthouse of
   Alexandria (collapse in the earthquake of 1303; Ibn Battuta 1326 "one of its faces in ruins") and the Moscow Kremlin
   (destroyed 1238; oak walls 1339–1340; stone walls from 1367).
+
+## Feature 6: the walls and gates of every town
+
+Proposal with the sources as Ramon read it: https://claude.ai/artifact/YBFNgkumzYqtchxKDubJwv (Ramon chose "Stadtmauern
+und Tore" on 21 November 2026). Agreed with "ja alle" on 21 November 2026, both recommendations with it: every town
+walled but where a source says none, and the walled share where the sources know it.
+
+Code: `src/sim/settlement/walls.ts` (the geometry: where a ring opens, its gates, the ways that run on through it),
+`src/sim/settlement/wall_shape.ts` (the shape of a ring round its town), `src/sim/content/walls.ts` and
+`src/sim/content/walls_1291.json` (written by `tools/settlement/walls.py` from
+`data/history/1291/settlement/cesaretti_2016_s2_walled.csv`), the wall of Paris in `src/sim/content/town_plans_1291.json`
+(`tools/settlement/plan_walls.py`), `src/sim/systems/walls.ts` (`foundWalls`), state in `src/sim/state.ts` (`wall`),
+`src/net/lots.ts` and `tools/sim/write_lots.ts` (the wall in the answer of the server and in the file), the drawing in
+`src/buildings/fortified/ring-wall.ts`, `src/worldprobe/town_wall.ts`, `settle.ts` and `far_places.ts`. Tests:
+`tests/walls.test.ts`.
+
+Written once when a world is founded, after the fields, or by the upgrade 40 → 41 of a running world (a world that has
+not run gets them exactly as a new world). Nothing changes while the world runs: the towns do not grow yet.
+
+| Table | Column | Type | Meaning |
+|---|---|---|---|
+| wall | site | i16 | the town |
+| wall | x0, z0, x1, z1 | f32 | the ends of a straight piece of the ring, metres east and south of the town's centre (as the parcels) |
+| wall | kind | u8 | 0 wall, 1 gate, 2 postern |
+
+### Steps
+
+1. **Every town is walled.** "Even the smallest of towns had walls" (Pounds 2005, p. 29). Not a town a source knows to
+   have had none: Venice, whose lagoon stood in for a wall (Gelichi 2016, pp. 265, 268–269: very few fortifications in the lagoon up to the modern era).
+2. **What the ring holds.** Most towns filled their circuit (Pounds 2005, pp. 27–29): the ring holds every parcel and
+   the church of the see. Where Cesaretti et al. (2016, appendix S2) give the walled area of a circuit that stood in
+   1291 against the settled area, the ring holds that share of the town: below one the parcels nearest the market (all
+   parcels of a town have one size, so their count is the area), the others are its suburbs; above one (King's Lynn)
+   the ring round the whole town is stretched from the market until it holds that share. 29 towns of the world are
+   among the 41 of S2; Norwich, Coventry, Great Yarmouth, Ghent, Bruges and Lucca are left out, their circuit of S2 was
+   built after 1291, and Ypres has its circuit of the 12th century.
+3. **A town with a real plan that draws its wall** has that wall at the plan's scale: Paris the wall of Philippe
+   Auguste (ALPAGE, Noizet & Lallau 2013; its convex hull, 15 corners, 254 ha at the real size). Its share from S2 is
+   left aside, the plan being laid as wide as its walled town (feature 3).
+4. **The shape.** The ring follows the town round what it holds, a street's width clear of it, so that a lane runs
+   along its inside; it is smoothed over bays three streets wide and keeps a street's width off the farmsteads of the
+   hamlets (`shapeAround`, on a grid of 2 m). A town on both banks of a river has a ring on each.
+5. **Nothing is cut.** A parcel of the suburbs or any other landmark (a convent, a residence, a building known by name)
+   that the ring would cut is taken in where its middle lies inside, else the ring bends round it, until no ring cuts
+   any. A building known by name may stand outside (Westminster Abbey outside London).
+6. **Open at water.** Where water or rock lies under it the ring is open: a river or the sea stood in for the wall
+   (Boston, "bounded by walls and river", Cesaretti et al. 2016, S2 note 18). In Paris, whose wall of the plan crosses
+   parcels laid on it, the wall also ends at the houses.
+7. **Gates.** A gate stands where a street along a way of the world crosses the ring, a postern where a lane does
+   (gates let people in and took the tolls, Pounds 2005, p. 50). A way's street that ends within three street widths of
+   the ring runs on through it. Where no street of a way reaches the ring, a gate stands where each way of the world
+   leaves the town from its market.
+
+The world graphic draws only this wall (`ringWall`), at every zoom the same: the wall along each piece, stepping with
+the ground, a tower at each corner, each open end and beside each gate and every 50 m between them, a gatehouse over
+each gate, a low arch over each postern. The square wall it drew of its own is gone for every town of the register.
+
+### Parameters
+
+| Parameter | Value | Source |
+|---|---|---|
+| towns without a wall | Venice | Gelichi (2016) |
+| walled share | 29 towns, 0.25 (Narbonne) to 1.27 (King's Lynn) | Cesaretti et al. (2016), appendix S2 |
+| Paris | the wall of Philippe Auguste, 15 corners | ALPAGE (Noizet & Lallau 2013), simplified to 0.02 radii of the plan |
+| clear of what it holds, of the farmsteads | a street's width | OWN RULE: a lane along the inside of the wall; the sources give where some circuits ran, not how near the houses stood |
+| smoothing, corners | three street widths; 2 m off the line at the least | OWN RULE: keeps the ring from going in and out round every parcel |
+| a way runs on | within three street widths | OWN RULE: the streets end where the parcels end, the ring a street's width beyond them |
+| gate | two street widths | OWN RULE: no source in hand for the width of a gatehouse |
+| graphic | wall 4 m high and 1.6 m thick, towers every 50 m | OWN RULE: the measures of the square wall it replaces |
+
+### What the world of 1291 gets (seed 1291)
+
+556 towns walled (557 with parcels, Venice without), 21,597 pieces, 327 km of ring at the scale of the houses, 1,196
+gates and 1,053 posterns. A town has 2 gates in the median, Paris the most with 17. Ten towns have no gate (Damietta,
+Rhodes, Stettin, Colchester, Göttingen, Ragusa, Ravensburg, Plzeň, Louviers, Dax): their ways reach the ring over
+water only. No ring cuts a farmstead, and outside Paris none cuts a parcel or a landmark.
+
+The share of its parcels a ring holds against the walled share of S2:
+
+| Town | S2 | World | Town | S2 | World |
+|---|---|---|---|---|---|
+| Paris (plan) | 0.31 | 0.59 | Bristol | 0.42 | 0.60 |
+| London | 0.61 | 0.84 | Canterbury | 0.44 | 0.75 |
+| Avignon | 0.30 | 0.60 | Lincoln | 0.47 | 1.00 |
+| Narbonne | 0.25 | 0.62 | Oxford | 0.40 | 0.57 |
+| Ypres | 0.45 | 0.57 | Leicester | 0.54 | 0.50 |
+| Erfurt | 1.00 | 1.00 | King's Lynn | 1.27 | 1.00 |
+
+The ring holds more than S2 says in most towns: the suburbs it would cut are taken in (step 5), and the parcels of a
+town of the world lie closer than those of the real one, so a ring a street clear of the inner ones reaches the outer.
+
+### Own rules and gaps (no source)
+
+- The shape of a ring (its margin, smoothing and corners) and the width of a gate; that every way's street near the
+  ring runs on through it.
+- A ring holds more than the walled share of S2 where it would cut suburbs; for the towns not in S2 the whole town.
+- The sources tell for few towns whether their circuit stood in 1291 (Gatehouse's murage grants not used yet, Mangini &
+  Petroff's geocoded Stoob not public); every other town is walled by Pounds' rule.
+- Only one circuit: no older inner ring (Paris, Cologne), no castle walls, no wall that changes while the world runs.
+- The wall of Paris is the convex hull of the ALPAGE walls, and ends at the houses of the plan where it crosses them.
+- The graphic's measures and towers.
+
+### Sources
+
+- Pounds, Norman J. G. (2005): The Medieval City. Westport, Greenwood (pp. 25, 27–29, 50).
+- Cesaretti, Rudolf; Lobo, José; Bettencourt, Luís M. A.; Ortman, Scott G.; Smith, Michael E. (2016): Population-Area
+  Relationship for Medieval European Cities. PLOS ONE 11(10): e0162678, appendix S2 (the walled areas).
+- Gelichi, Sauro (2016): Castles on the Water? Defences in Venice and Comacchio during the Early Middle Ages. In:
+  Christie, Neil; Herold, Hajnalka (eds): Fortified Settlements in Early Medieval Europe. Oxford, Oxbow, pp. 265,
+  268–269 (very few fortifications in the lagoon up to the modern era).
+- Noizet, Hélène; Lallau, Émilie (2013): ALPAGE, the wall of Philippe Auguste (ODbL), `data/cadastre/`.
+
+## Feature 7: the bridges of every town
+
+Proposal with the sources as Ramon read it: https://claude.ai/artifact/NEzEmY4UhDhPuCT7oo8X1j (Ramon chose "Brücken" on
+21 November 2026). Agreed with "ok" on 21 November 2026, all three recommendations with it: a bridge at every crossing
+of a way's street over a river in a town but where a source says ferry or boats; stone only where a source says stone,
+else timber; the towns only in this step, the bridges of the ways between the towns later as their own.
+
+Code: `src/sim/settlement/bridges.ts` (the geometry: from the end of a street over the river to the dry bank),
+`src/sim/content/bridges.ts` and `src/sim/content/bridges_1291.json` (written by `tools/settlement/bridges.py` from
+`data/history/1291/settlement/bridges_1291.csv`, every row with its source), `src/sim/systems/bridges.ts`
+(`foundBridges`), state in `src/sim/state.ts` (`bridge`), the rivers round the towns in `public/data/rivers_1291.json`
+(written by `tools/worldprobe/build_plan.ts` from the world graphic's ground, as the dry ground), `src/net/lots.ts` and
+`tools/sim/write_lots.ts` (the bridges in the answer of the server and in the file), the drawing in
+`src/buildings/works/town-bridge.ts` and `src/worldprobe/town_wall.ts` (`townWorks`, with the wall). Tests:
+`tests/bridges.test.ts`.
+
+Written once when a world is founded, after the walls, or by the upgrade 41 → 42 of a running world (a world that has
+not run gets them exactly as a new world). Nothing changes while the world runs.
+
+| Table | Column | Type | Meaning |
+|---|---|---|---|
+| bridge | site | i16 | the town |
+| bridge | x0, z0, x1, z1 | f32 | its ends on the banks, on the middle line of its street, metres east and south of the town's centre |
+| bridge | kind | u8 | 0 timber, 1 stone |
+| bridge | named | i16 | its row among the bridges known by name of `bridges_<year>.json`, −1 none |
+
+### Steps
+
+1. **Where a way meets a river, a bridge.** "Where a major road met a river there was a bridge", and the major bridges
+   stood "either in towns or between two towns" (Harrison 2010, pp. 33, 36). A street along a way of the world (above a
+   lane) that goes on into no other way and meets a river within 1.5 street widths of its end gets a bridge on its
+   line to the first dry ground beyond the water. Two streets that meet over one river share one bridge. Water that
+   ends in a lake, the sea or rock gets none: the ways of the world wait for a ferry there.
+2. **Ferry or boats.** Where a source says the town's great river was crossed by ferry or on boats in 1291 (Cologne,
+   Mainz, Seville, Bordeaux, Valence, Pressburg, Buda), the crossings at least half as wide as its widest get no
+   bridge; the narrower ones (an arm, a brook) keep theirs.
+3. **The bridges known by name** go to the widest crossings of their town, in the order of the file: London Bridge,
+   the Grand-Pont and the Petit-Pont of Paris, the Pont Saint-Bénézet, the Ponte Vecchio, the Rialto, the Judith
+   Bridge, the Krämerbrücke, and the stone bridges of the German towns in the list of medieval stone bridges
+   (Regensburg, Würzburg, Hildesheim, Halle, Quedlinburg, Esslingen, Frankfurt). A bridge known by name whose town has
+   no crossing in the world is left out (Regensburg, Würzburg and Hildesheim: no way's street of theirs meets the
+   river).
+4. **Stone or timber.** A bridge is of stone where its source says stone in 1291, every other one of timber: "we do not
+   know when most major bridges were stone. Was it 1300 or 1500?" (Harrison 2010, p. 37). Houses stand on it where its
+   source says so (London Bridge).
+
+The world graphic draws these bridges in the towns (`townBridge`), at every zoom of the towns' models: a bridge of
+stone on arches, its deck ramping up from both banks, with parapets; a bridge of timber on trestles with rails; houses
+along both sides of London Bridge. The bridges the graphic lays where its ways cross a river stay as they were.
+
+### Parameters
+
+| Parameter | Value | Source |
+|---|---|---|
+| towns crossed by ferry or on boats | 7 | each row of `bridges_1291.csv` |
+| bridges known by name | 15, 10 of stone, London Bridge with houses | each row of `bridges_1291.csv` |
+| a street meets a river | within 1.5 street widths of its end | OWN RULE: a street ends a block before the water it meets, its ground half a street wide |
+| great river of a ferry town | crossings at least half as wide as its widest | OWN RULE: the sources name the river, the world knows only how wide each crossing is |
+| graphic | an arch of 15 m, a trestle every 6 m, a stone deck 2 m above the higher bank | OWN RULE: London Bridge had 19 arches over 282 m, Regensburg 16 over 336 m; no source in hand for all |
+
+### What the world of 1291 gets (seed 1291)
+
+250 bridges in 211 towns, 10 of stone, 12 of them known by name. A bridge is 18 m long in the median, 24 m at the 90th
+percentile, the Rialto the longest with 84 m. The rivers round the towns are those of the world graphic, narrower than
+the real ones: London Bridge is 12 m long, the real one 282 m.
+
+### Own rules and gaps (no source)
+
+- How near its end a street meets a river, and which crossings of a ferry town are its great river.
+- The graphic's measures of arches, trestles and decks.
+- Only the bridges in the towns: the ways between the towns keep the graphic's own bridges, and inside a town the
+  graphic's bridge of a way can stand beside the town's own.
+- Most towns' bridges are not known from a source; the GIS of Brookes, Rye & Oksanen (2019) and Boyer's list of French
+  bridges (1976) are not used yet.
+- The rivers are the world graphic's, not the real ones: their widths and where they cross the towns.
+
+### Sources
+
+- Harrison, David (2010): Bridges: Past and Future. Medieval Settlement Research 25, pp. 32–39 (pp. 33, 36, 37).
+- Harrison, David (2004): The Bridges of Medieval England. Transport and Society 400–1800. Oxford, Clarendon.
+- Boyer, Marjorie Nice (1976): Medieval French Bridges. A History. Cambridge MA, Mediaeval Academy of America.
+- Brookes, Stuart; Rye, Eleanor; Oksanen, Eljas (2019): Bridges of Medieval England to c.1250. York, Archaeology Data
+  Service, doi:10.5284/1053676 (CC BY 4.0).
+- Liste mittelalterlicher Steinbrücken in Deutschland, de.wikipedia.org (read 21 November 2026).
+- The articles and pages named in each row of `data/history/1291/settlement/bridges_1291.csv`: London Bridge, the
+  Grand-Pont and Petit-Pont, the Pont Saint-Bénézet, the Ponte Vecchio, the Rialto, the Judith Bridge; the rivers of
+  Cologne (stadt-koeln.de), Mainz (Landeszentrale für politische Bildung Rheinland-Pfalz), Seville, Bordeaux, Valence
+  (Département de la Drôme), Pressburg and Buda (Buza 1999).
+
+
+## Feature 8: the country folk of the towns
+
+Code: `src/sim/people/country_folk.ts` (the rule), `src/sim/systems/people.ts` (`foundPeople` founds the townsfolk,
+then the country folk, and settles the families of the country folk in hamlets), `src/sim/systems/economy.ts`
+(`villagersTillTheLand`: the country folk take the farms first), `src/sim/systems/lots.ts` (`townFamilies` counts them
+with their town). State 42. Tests: `tests/hamlets.test.ts`.
+
+### Why (Ramon, 22 November 2026)
+
+Every town's economy is England in 1356 at the town's size (`data/economy/england_1356.json`), with England's labour
+force of 57.2 % in agriculture. The people of a town after Chandler are only those inside it. So up to state 41 about
+four of five persons of a town worked the land and lived in its hamlets: Venice had 221 persons in the town and 843 in
+the hamlets, and the towns looked empty.
+
+### The sources
+
+| What | Value | Source |
+|---|---|---|
+| England's labour force by sector, 1381 | 57.2 / 19.2 / 23.6 % | Broadberry, Campbell, van Leeuwen (2013), When did Britain industrialise?, Explorations in Economic History 50(1), table 1B (accepted manuscript p. 28) |
+| how that share is made | the poll tax of 1381 weighted "urban 10%, semi-rural 10%, rural 80%"; urban = the towns of over 2,000 people of A. Dyer (2000) | same, pp. 4–5 and the note of table 1 |
+| the farmers of a town | 12 of 749 men with a known occupation (1.6 %) | same, table 2A, p. 29: Coventry, muster rolls of 1522 (Hulton 1999) |
+| a check from Italy | 0.4 % of the declared occupations in agriculture | Fochesato and Bettarini (2025), Florence, catasto of 1427, table 3, p. 472 (a provisional sample of four gonfaloni) |
+
+So England's share of farmers is the realm's, not a town's: a town's own share is Coventry's.
+
+### The rule
+
+A town gets its people after Chandler (at the scale of the world) as before, founded as before. Then its country folk
+are founded in the same place, with the same ages and households (`src/sim/systems/people.ts`), and their families
+live in hamlets: as many persons as make the economy's share of agriculture with the townsfolk,
+v = t · (L − a) / (1 − L), with t the persons of the town, L = 0.572 the table's share of agriculture and a = 12/749
+Coventry's. The economy of the town is calibrated on all of them, as England at their share of England's people. The
+engine gives out the firms by sector, agriculture first (the port's `assign_workers`), so the country folk own and
+work the farms first and the townsfolk the other firms; who lives in a hamlet still follows from the firm
+(`settleHamlets`).
+
+### What the world of 1291 gets (seed 1291, 60 days run)
+
+| | state 41 | state 43 |
+|---|---|---|
+| persons | 102,042 | 234,604 |
+| of them in the towns | 19,719 | 97,098 |
+| Venice: town / hamlets | 221 / 843 | 1,050 / 1,396 |
+| Paris: town / hamlets | 429 / 1,718 | 1,991 / 2,945 |
+| founding a world | 11 s | 21 s |
+| one day | 132 ms | 215 ms |
+| snapshot | 82 MB | 124 MB |
+
+### What else changed with it
+
+- The streets were calibrated again (feature 3, the last two tables of the calibration): R_C 0.3, join 2.25, crossing 2.
+- A town whose families do not all fit round its market is laid round its centre only where the centre is open
+  (`centreOpen`, src/sim/settlement/market.ts): with the church of the see at the centre (feature 5) the market lay on
+  it in Piacenza and Hamburg. Such a town is laid out without the ground instead, clear of its landmarks.
+- A street of one cell at the end of a street of another kind is a piece of the network too
+  (src/sim/settlement/street_network.ts): a parcel of Lecce fronted such a cell and the register had no street there.
+- The dry ground round a town is written up to 400 blocks from its middle (`DRY_MOST`, tools/worldprobe/build_plan.ts):
+  the hamlets of the largest towns lie up to 376 blocks out.
+- The dry ground is told before the world graphic builds anything (src/worldprobe/settle.ts): before, the ground a
+  town or hamlet filled or paved counted as dry, so that the dry ground hung on the land register laid from it.
+- A wall stretched beyond its town (walled area above the settled one, feature 6) is shaped clear of the farmsteads
+  drawn in by the same factor, so that the stretched ring still runs clear of them (King's Lynn cut two). A ring is
+  laid anew up to 64 times to take in or bend round the parcels it cuts (London's suburb on the road north takes 20).
+
+### Own rules and gaps
+
+- OWN RULE: the villages hold only the farmers the town's economy needs and their families, not the crafts and
+  services of a village (BCvL's semi-rural and rural parts have both); the economy stays England's in the small.
+- Coventry 1522 is the only town of the source, from after the Black Death and in England; every town of the world
+  takes its share. Florence 1427 (0.4 %) agrees on the order.
+- A world saved before state 43 keeps its persons, hamlets and register at 41 → 42: its old farming families would
+  need parcels in town by a rule we do not have. The live world of 1291 was started anew instead (Ramon, 22 November
+  2026: "setze spielwelt zurück und starte neu bei 1291").

@@ -1,12 +1,14 @@
 // The fields of a far piece (far.ts `coverLand`): the lots of the finest step in the colours of their crops, or the
 // furlongs of the land register.
-import { type RGB, hash2, mix, shade } from '../lookprobe/batch';
+import { type RGB, hash2, shade } from '../lookprobe/batch';
 import { OATS, OATS_SIDE, VINE_BODY, WHEAT, WHEAT_SIDE } from '../lookprobe/blocks';
 import { Mat, N, idx, inGrid } from '../lookprobe/layout';
 import { FALLOW_SHOWS, SOIL_FALLOW } from '../lookprobe/terrain_colours';
 import { CROP } from '../sim/settlement/fields';
-import { CROPS_AT, FALLOW_FIELD, OATS_FIELD, WHEAT_FIELD } from './crops';
+import { CROPS_AT, FALLOW_FIELD, OATS_FIELD, VINE_FIELD, WHEAT_FIELD, furlongOf } from './crops';
 import type { Laying } from './far_lay';
+import { SEEN_FALLOW, SEEN_SPRING, SEEN_VINES, SEEN_WINTER, VINEYARD, field, tinted } from './field_colours';
+import { FAR_LOOK, seasonCode, sow, sowingOf } from './season_codes';
 import { FALLOW, FIELD_GROUND, SPRING, blockOf, courseOf } from './settle';
 
 /** fields at the finest step lie in lots of eleven by eight blocks (settle.ts) */
@@ -29,22 +31,6 @@ function spotOf(fx: number, fz: number) {
     lx = Math.floor((fx - shift) / LOT_W);
   return { lx, lz, shift };
 }
-/** a field from above: the tops of its crop with a little of their sides, and with more of them where it is no longer raised */
-const field = (crop: RGB, flat: boolean, side: RGB = WHEAT_SIDE) => mix(crop, side, flat ? 0.6 : 0.3),
-  VINEYARD = mix(VINE_BODY, WHEAT_SIDE, 0.3);
-const tinted = (c: RGB, by: readonly [number, number, number]): RGB => [c[0] * by[0], c[1] * by[1], c[2] * by[2]];
-/**
- * The fields as the camera sees them from above, measured against the mean of the finest step (mean.ts,
- * `?mean=compare`), as a share of the colours far.ts gave them by eye: the rows of the winter corn stand in
- * each other's shade and creases, the spring corn shows more of its ground, and the finest step's vineyards are not
- * dark green but the colour of their ground between the rows. The fallow's soil showed too pale and grey beside the
- * finest step's stubble in the grass. Measured at Paris and in the Black Forest.
- */
-const SEEN_WINTER = [0.84, 0.9, 0.9] as const,
-  SEEN_SPRING = [1.08, 0.83, 0.94] as const,
-  SEEN_VINES = [1.53, 1.1, 1.13] as const,
-  SEEN_FALLOW = [0.99, 1.14, 0.76] as const;
-
 /** The fields on a far piece's free ground. */
 export function layFields(l: Laying) {
   const { g, step, o, c, wider, ox, oz, taken, walls, free, put, pick } = l;
@@ -56,6 +42,12 @@ export function layFields(l: Laying) {
   const grown = 2 ** Math.max(0, step - LOTS_UNTIL),
     salt = grown > 1 ? 7 * step : 0;
   const courses = (x: number, z: number) => o.courses?.(x, z) ?? 1;
+  // what each field column carries by the season (season_codes.ts): the field's code and its own number; a field laid
+  // in the colour of its crop shows that colour from afar, one with its sheaves its soil and sheaves
+  const season = new Uint8Array(N * N * 2),
+    sown = (x: number, z: number, kind: number, tilled: number, sowing: number, far = true) =>
+      sow(season, idx(x, z), seasonCode(o.farmYear?.(x, z) ?? 0, kind, tilled) + (far ? FAR_LOOK : 0), sowing);
+  c.season = season;
   const springOf = (lx: number, lz: number): [RGB, RGB] => [
     tinted(field(pick(OATS, hash2(lx, lz, 68 + salt)), true, OATS_SIDE), SEEN_SPRING),
     OATS_SIDE,
@@ -106,8 +98,22 @@ export function layFields(l: Laying) {
     rooms.set(key, fits);
     return fits;
   };
+  // at the first far step a field is the finest step's: its soil, and its sheaves or its vines standing on it (crops.ts
+  // draws them from the crop laid down here, and with the land register from the furlong's strips and rows)
+  const lay = (x: number, z: number, crop: number, furlong: number) => {
+    const i = idx(x, z);
+    g.mat[i] = Mat.Soil;
+    taken[i] = 1;
+    c.kind![i] = crop === FALLOW_FIELD ? 4 : crop === OATS_FIELD ? 5 : crop === VINE_FIELD ? 7 : 6;
+    c.crops ??= new Uint8Array(N * N);
+    c.crops[i] = crop;
+    if (!furlong) return;
+    c.furlongs ??= new Uint8Array(N * N);
+    c.furlongs[i] = furlong;
+  };
   // with the land register's fields: a block is field where its middle lies on a furlong of the register (from the
-  // second far step on, where a block is half a lot and more, anywhere on its lot), in the colour of its course's crop
+  // second far step on, where a block is half a lot and more, anywhere on its lot), in the colour of its course's crop;
+  // at the first far step where a block of it lies on the furlong (crops.ts `cropAt` gives each block its own)
   if (o.field)
     for (let z = 0; z < N; z++)
       for (let x = 0; x < N; x++) {
@@ -117,17 +123,26 @@ export function layFields(l: Laying) {
           { lx, lz, shift } = spotOf(px, pz),
           f = o.field(lx, lz);
         if (!f) continue;
-        const ax = px - (lx * LOT_W + shift),
-          az = pz - lz * LOT_D;
-        if (wider < 4 && (ax < 1 || az < 1 || az >= 1 + f.rows)) continue;
         const mx = ((lx + 0.5) * LOT_W + shift) / wider - ox,
           mz = ((lz + 0.5) * LOT_D) / wider - oz;
+        const vines = f.crop === CROP.winter && hash2(lx, lz, 67) < o.vines(mx, mz),
+          kind = f.crop === CROP.fallow ? FALLOW : f.crop === CROP.spring ? SPRING : vines ? 2 : 1;
+        if (step === CROPS_AT) {
+          // the middle of the column is the corner of its four blocks: the block after it must lie on the field, and
+          // the block before it in z within the furlong's rows (settle.ts: `rows` deep from the balk)
+          if (px - (lx * LOT_W + shift) < 1 || pz - lz * LOT_D - 2 >= f.rows) continue;
+          const crop = f.crop === CROP.fallow ? FALLOW_FIELD : f.crop === CROP.spring ? OATS_FIELD : WHEAT_FIELD;
+          lay(x, z, vines ? VINE_FIELD : crop, furlongOf(f.strips, f.rows));
+          sown(x, z, kind, f.courses, sowingOf(lx, lz), false);
+          continue;
+        }
         if (f.crop === CROP.fallow) {
           put(x, z, 0, tinted(SOIL_FALLOW, SEEN_FALLOW), SOIL_FALLOW, 4);
           c.share[idx(x, z)] = FALLOW_SHOWS;
+          sown(x, z, kind, f.courses, sowingOf(lx, lz));
           continue;
         }
-        const vines = f.crop === CROP.winter && hash2(lx, lz, 67) < o.vines(mx, mz);
+        sown(x, z, kind, f.courses, sowingOf(lx, lz));
         put(
           x,
           z,
@@ -149,18 +164,15 @@ export function layFields(l: Laying) {
         if (hash2(lx, lz, 65 + salt) > o.ploughed(mx, mz) / FIELD_GROUND || !room(lx, lz, shift)) continue;
         // the course of the block of fields the lot lies in, the same as at the finest step (settle.ts)
         const course = courseOf(courses(mx, mz), hash2(...blockOf(fx / grown, fz / grown), 66 + salt));
-        const vines = course !== SPRING && course !== FALLOW && hash2(lx, lz, 67 + salt) < o.vines(mx, mz);
-        // at the first far step a field is the finest step's: its soil, and its sheaves standing on it (crops.ts draws
-        // them from the crop laid down here); the vineyards stay a colour of their own
-        if (step === CROPS_AT && !vines) {
-          const i = idx(x, z);
-          g.mat[i] = Mat.Soil;
-          taken[i] = 1;
-          c.kind![i] = course === FALLOW ? 4 : course === SPRING ? 5 : 6;
-          c.crops ??= new Uint8Array(N * N);
-          c.crops[i] = course === FALLOW ? FALLOW_FIELD : course === SPRING ? OATS_FIELD : WHEAT_FIELD;
+        const vines = course !== SPRING && course !== FALLOW && hash2(lx, lz, 67 + salt) < o.vines(mx, mz),
+          sowing = sowingOf(lx, lz, salt);
+        // (the courses go by the numbers of their crops, as settle.ts lays them down on the finest step's fields)
+        if (step === CROPS_AT) {
+          lay(x, z, vines ? VINE_FIELD : course, 0);
+          sown(x, z, vines ? 2 : course, courses(mx, mz), sowing, false);
           continue;
         }
+        sown(x, z, vines ? 2 : course, courses(mx, mz), sowing);
         if (course === FALLOW) {
           put(x, z, 0, tinted(SOIL_FALLOW, SEEN_FALLOW), SOIL_FALLOW, 4);
           c.share[idx(x, z)] = FALLOW_SHOWS;

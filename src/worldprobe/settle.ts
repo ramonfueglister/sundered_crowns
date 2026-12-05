@@ -10,29 +10,15 @@ import type { Town } from '../figures';
 import { FINER } from './land';
 import type { FieldShown, Parcels } from './lots';
 import { CROP } from '../sim/settlement/fields';
+import { seasonCode, sow, sowingOf } from './season_codes';
+import { marketOf, streetsOf, worshipOf } from './town_spots';
+import { onWall, townWorks } from './town_wall';
 
 /** A place of the gazetteer on the ground. */
 export interface Site { /** the same in every ground the place falls on */ id: number; at: P2; /** 1 village … 5 great city */ size: number; /** inhabitants in 1356, where an estimate exists */ pop: number | null; /** the region it builds as (buildings/traditions/regions.ts) */ region: string; style: Style; /** a hamlet of a town's farming families before its walls (hamlets.ts): houses close together, no church */ hamlet?: boolean; /** the parcels of its families in the land register (lots.ts): a house stands on each, at its street */ lots?: Parcels; /** its landmarks in the land register (landmarks.ts): each at its middle, `x` metres east and `z` south of the town's centre; with them the town has no church of the graphic's own */ marks?: readonly Mark[] }
 /** A landmark of the register as it is built: its middle (metres from the town's centre), its model of w × d blocks, and what it is counted as. */
-export interface Mark { x: number; z: number; model: Model; kind: string }
+export interface Mark { x: number; z: number; model: Model; kind: string; /** a house of worship: where the persons of the town go on a day of rest (src/worldprobe/town_spots.ts) */ worship?: boolean }
 
-/** the kind of the market among a town's streets (STREET_KIND in src/sim/state.ts) */
-const MARKET = 4;
-/**
- * The ground of a town's streets and market as blocks from its middle, four numbers to a piece (x0, z0, x1, z1, the
- * ends not included): a street as wide as the register makes it about its middle line, the market as its corners.
- * The edges round to blocks as those of the parcels do, so that a street reaches the houses at its side.
- */
-export function streetsOf(L: Parcels): number[] {
-  const half = (L.street ?? 0) / 2, out: number[] = [];
-  for (const [x0, z0, x1, z1, k] of L.streets ?? []) {
-    const pad = k === MARKET ? 0 : half;
-    const a0 = Math.round(m(Math.min(x0, x1) - pad)), a1 = Math.max(a0 + 1, Math.round(m(Math.max(x0, x1) + pad)));
-    const b0 = Math.round(m(Math.min(z0, z1) - pad)), b1 = Math.max(b0 + 1, Math.round(m(Math.max(z0, z1) + pad)));
-    out.push(a0, b0, a1, b1);
-  }
-  return out;
-}
 /**
  * Asked for every town once its great buildings stand and before its houses: `free` tells whether a block `dx` east
  * and `dz` south of the town's middle can carry a house (dry, no rock, level with its neighbours, nothing built).
@@ -49,8 +35,10 @@ export interface Told {
   great(kind: string, x: number, z: number, w: number, d: number, y: number, height: number, site: number): void;
   /** a walled town: its middle, half the side of its paved square, the openings of its wall or null without a wall */
   town(site: number, cx: number, cz: number, half: number, y: number, wall: readonly WallGap[] | null): void;
-  /** once all is built: whether a column of the ground is dry and no rock */
+  /** before anything is built (no water filled, no rock paved): whether a column of the ground is dry and no rock */
   dry?(at: (x: number, z: number) => boolean): void;
+  /** before anything is built: whether a column is a river's water (no lake, no sea), for the bridges of the register */
+  river?(at: (x: number, z: number) => boolean): void;
   /** once the towns and hamlets stand, before the fields: whether a furlong can lie on the field lot (`lx`, `lz`) of
    *  the grid (dry ground without rock, nothing built, level to within two blocks, with a balk round it), for the
    *  simulation's fields (tools/worldprobe/build_tilth.ts; world.ts adds that no woods stand there, and gives the world
@@ -79,6 +67,7 @@ export interface Settled {
   town: Uint8Array;
   /** what each column of a field carries: 0 no field, 1 winter corn, 2 vine, 3 nothing this year (the fallow), 4 spring corn */
   field: Uint8Array;
+  /** the code of each column of a field and its own number (season_codes.ts `sow`, of the north's farming year), two bytes to a column */ season: Uint8Array;
   /** the walled towns as they were laid out, in world blocks */
   towns: Town[];
   /** the houses of this piece that have fine blocks: they are not among the `things`, but for the caller to draw */
@@ -145,7 +134,7 @@ function outwards(r: Rnd, far: number): P2[] {
   }
   return all.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]).map(([dx, dz]) => [dx, dz]);
 }
-const CROPS: readonly (Crop | null)[] = [null, 'wheat', 'vine', null, 'oats'];
+const CROPS: readonly (Crop | null)[] = [null, 'wheat', 'vine', 'wheat', 'oats']; // the fallow's sheaves are the winter corn's, kept down by the stage while it lies fallow (season_codes.ts)
 /** a field that lies fallow this year, and one under spring corn */
 export const FALLOW = 3, SPRING = 4;
 /**
@@ -173,12 +162,13 @@ const blocks = (r: Rnd, lo: number, hi: number) => r.int(Math.max(2, Math.round(
  * have fine blocks for the near view: those are handed back as `lots`.
  */
 export function settle(g: Ground, things: Batch, sites: readonly Site[], monuments: readonly Monument[], farm: (x: number, z: number) => Builds, ploughed: (x: number, z: number) => number, vines: (x: number, z: number) => number, counts: Record<string, number>, own: (x: number, z: number) => boolean = () => true, farms: (x: number, z: number) => number = () => FARMS, courses: (x: number, z: number) => number = () => 1, survey?: Survey, told?: Told, fieldOf?: (lx: number, lz: number) => FieldShown | undefined): Settled {
-  const used = new Uint8Array(N * N), town = new Uint8Array(N * N), field = new Uint8Array(N * N), mat = new THREE.Matrix4();
-  const towns: Town[] = [], lots: Lot[] = [];
+  const used = new Uint8Array(N * N), town = new Uint8Array(N * N), field = new Uint8Array(N * N), season = new Uint8Array(N * N * 2), mat = new THREE.Matrix4();
+  const towns: Town[] = [], lots: Lot[] = [], onRing: number[] = [];
   /** the place that is being built, and what its houses are */
   let now = -1, kind: 'town' | 'village' | 'hamlet' | 'farm' = 'farm';
   const count = (k: string, n = 1) => { counts[k] = (counts[k] ?? 0) + n; };
   const buildable = (x: number, z: number) => x >= 2 && z >= 2 && x < N - 2 && z < N - 2 && !g.wet[idx(x, z)] && !used[idx(x, z)] && g.mat[idx(x, z)] !== Mat.Rock;
+  told?.dry?.((x, z) => inGrid(x, z) && !g.wet[idx(x, z)] && g.mat[idx(x, z)] !== Mat.Rock);
   /** The height to build at on a footprint, if it is free with `gap` columns round it and level to within a step. */
   const lot = (x0: number, z0: number, x1: number, z1: number, gap: number, steps = 1): number | null => {
     let lo = Infinity, hi = -Infinity;
@@ -435,16 +425,26 @@ export function settle(g: Ground, things: Batch, sites: readonly Site[], monumen
     // so that no figure stands or walks in it (src/figures/crowd.ts)
     const streets: number[] = [];
     for (let i = 0; i < N * N; i++) if (town[i] && used[i] !== 1) { used[i] = 2; streets.push(i); }
-    const walled = carries && hi - lo <= 2;
-    if (walled) {
+    // a town of the land register has the wall the simulation lays along its ring (settlement feature 6), stepping
+    // with the ground, and its bridges (feature 7); each piece of the world draws what of them lies on its ground
+    const ring = s.lots?.walls;
+    if (s.lots) {
+      const at = (x: number, z: number): [number, number] => [Math.floor(cx + x), Math.floor(cz + z)], mine = (x: number, z: number) => inGrid(...at(x, z)) && own(...at(x, z));
+      const pieces = townWorks(things, mat.makeRotationY(0).setPosition(cx, 0, cz), s.lots, 1, 1, (x, z) => (inGrid(...at(x, z)) ? g.h[idx(...at(x, z))] + 1 : null), mine, (x, z) => !g.wet[idx(...at(x, z))]);
+      // nothing else stands or grows on the ring once the fields' ground is surveyed (before the ring: build_tilth.ts)
+      if (ring?.length && own(cx, cz)) count('wall'); onWall(pieces, cx, cz, (x, z) => { if (inGrid(x, z)) onRing.push(idx(x, z)); });
+    }
+    const walled = ring?.length ? true : carries && hi - lo <= 2;
+    if (walled && !ring?.length) {
       if (own(cx, cz)) { things.append(townWall(half * 2 + 2, half * 2 + 2, gaps), mat.makeRotationY(0).setPosition(cx, lo + 1, cz)); count('wall'); }
       claim(cx - half - 2, cz - half - 2, cx + half + 2, cz + half + 2);
       // the claim takes the square within the wall too; its paving stays street, where the persons of the town walk
       // (src/figures/crowd.ts: a column is street where it is town and used is 2)
       for (const i of streets) used[i] = 2;
     }
-    towns.push({ site: s.id, cx: cx + (g.ox ?? 0), cz: cz + (g.oz ?? 0), half });
-    if (own(cx, cz)) told?.town(s.id, cx, cz, half, g.h[idx(cx, cz)], walled ? gaps : null);
+    const wx = cx + (g.ox ?? 0), wz = cz + (g.oz ?? 0), market = s.lots ? marketOf(s.lots, wx, wz) : undefined, worship = worshipOf(s.marks, wx, wz);
+    towns.push({ site: s.id, cx: wx, cz: wz, half, ...(market ? { market } : {}), ...(worship.length ? { worship } : {}) });
+    if (own(cx, cz)) told?.town(s.id, cx, cz, half, g.h[idx(cx, cz)], walled ? (ring?.length ? [] : gaps) : null);
     if (own(cx, cz)) count('town');
   });
 
@@ -454,6 +454,7 @@ export function settle(g: Ground, things: Batch, sites: readonly Site[], monumen
   /** the corner of a lot's field (balk left off on its west and north side), on this ground */
   const cornerOf = (lx: number, lz: number): [number, number] => [lx * LOT_W - ox + (lz & 1 ? Math.floor(LOT_W / 2) : 0) + 1, lz * LOT_D - oz + 1];
   told?.room?.((lx, lz) => { const [x0, z0] = cornerOf(lx, lz); return lot(x0, z0, x0 + LOT_W - 1, z0 + LOT_D - 1, 1, 2) !== null; });
+  for (const i of onRing) used[i] = 1;
   for (let lz = Math.floor(oz / LOT_D); lz * LOT_D < oz + N; lz++) for (let lx = Math.floor(ox / LOT_W) - 1; lx * LOT_W < ox + N; lx++) {
     // every other row of lots is set off by half a lot; a field fills its lot but for the balk on two sides
     const [x0, z0] = cornerOf(lx, lz), w = LOT_W - 1, d = LOT_D - 1;
@@ -464,12 +465,12 @@ export function settle(g: Ground, things: Batch, sites: readonly Site[], monumen
       // course this year, as deep as the register has it (a shortened furlong ends short of its balk in the south)
       const f = fieldOf(lx, lz);
       if (!f) continue;
-      const mine = own(Math.floor(mx), Math.floor(mz)), fk = f.crop === CROP.fallow ? FALLOW : f.crop === CROP.spring ? SPRING : hash2(lx, lz, 67) < vines(mx, mz) ? 2 : 1, rows = f.rows;
+      const mine = own(Math.floor(mx), Math.floor(mz)), fk = f.crop === CROP.fallow ? FALLOW : f.crop === CROP.spring ? SPRING : hash2(lx, lz, 67) < vines(mx, mz) ? 2 : 1, rows = f.rows, code = seasonCode(0, fk, f.courses), u = sowingOf(lx, lz);
       let tilled = 0;
       for (let k = 0; k < f.strips; k++) {
         const a0 = x0 + Math.round((k * w) / f.strips), a1 = x0 + Math.round(((k + 1) * w) / f.strips);
         if (a1 <= a0) continue;
-        for (let z = z0; z < z0 + rows; z++) for (let x = a0; x < a1; x++) { if (!buildable(x, z)) continue; const i = idx(x, z); field[i] = fk; g.mat[i] = Mat.Soil; tilled++; }
+        for (let z = z0; z < z0 + rows; z++) for (let x = a0; x < a1; x++) { if (!buildable(x, z)) continue; const i = idx(x, z); field[i] = fk; sow(season, i, code, u); g.mat[i] = Mat.Soil; tilled++; }
         // each strip is sown by its own farmstead: its corn stands a little lighter or darker than its neighbours'
         if (mine && CROPS[fk]) crops(things, g, [(a0 + a1) / 2, z0 + rows / 2], a1 - a0, rows, CROPS[fk]!, seeded(Math.floor(hash2(lx * 16 + k, lz, 68) * 4294967296)), f.strips > 1 ? 0.84 + 0.32 * hash2(lx * 16 + k, lz, 69) : 1);
       }
@@ -490,11 +491,10 @@ export function settle(g: Ground, things: Batch, sites: readonly Site[], monumen
         if (mine) count('farm');
       }
     }
-    const course = courseOf(courses(mx, mz), hash2(...blockOf(mx + ox, mz + oz), 66)), kind = course === 1 && hash2(lx, lz, 67) < vines(mx, mz) ? 2 : course, r = seeded(Math.floor(hash2(lx, lz, 68) * 4294967296));
-    for (let z = z0; z < z0 + d; z++) for (let x = x0; x < x0 + sown; x++) { const i = idx(x, z); field[i] = kind; g.mat[i] = Mat.Soil; }
+    const course = courseOf(courses(mx, mz), hash2(...blockOf(mx + ox, mz + oz), 66)), kind = course === 1 && hash2(lx, lz, 67) < vines(mx, mz) ? 2 : course, r = seeded(Math.floor(hash2(lx, lz, 68) * 4294967296)), code = seasonCode(0, kind, courses(mx, mz)), u = sowingOf(lx, lz);
+    for (let z = z0; z < z0 + d; z++) for (let x = x0; x < x0 + sown; x++) { const i = idx(x, z); field[i] = kind; sow(season, i, code, u); g.mat[i] = Mat.Soil; }
     if (mine) { if (CROPS[kind]) crops(things, g, [x0 + sown / 2, mz], sown, d, CROPS[kind]!, r); count('field'); count('tilled', sown * d); if (kind >= FALLOW) count(kind === FALLOW ? 'fallow' : 'spring'); }
     claim(x0, z0, x0 + w, z0 + d);
   }
-  told?.dry?.((x, z) => inGrid(x, z) && !g.wet[idx(x, z)] && g.mat[idx(x, z)] !== Mat.Rock);
-  return { used, town, field, towns, lots };
+  return { used, town, field, season, towns, lots };
 }

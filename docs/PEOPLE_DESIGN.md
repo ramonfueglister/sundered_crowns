@@ -26,7 +26,7 @@ nothing built before Ramon agrees. Proposal with sources (German): https://claud
 | 8 | The calendar of the town: the firms work on the working days of their owner's faith (step 3 of the day plan) | built 19 Nov 2026 (Ramon, 19 Nov: way A of the proposal, after the archive the day plan; «vorwärts machen alles mergen comitten und feddich»). Economy feature 19. State 31 |
 | 9 | Sickness and childbed keep a worker from work (step 4 of the day plan) | built 20 Nov 2026 (Ramon, 20 Nov: «So bauen, Lohn läuft weiter» on the proposal https://claude.ai/artifact/QK327U5QQQGWNCnL5JhHV5). Economy feature 22. State 35 |
 | 10 | Service by the year and work by the day: a worker who heads a family works by the day, every other worker serves by the year (step 6 of the day plan) | built 20 Nov 2026 (Ramon, 20 Nov: «Phase A bauen und messen» on the proposal https://claude.ai/artifact/Wyqd64rfmZgJnz9GZ7Wof9). Economy feature 23. State 36. Since economy feature 24 (State 39) the family stands in first |
-| 11 | History where the world is still history: the shadow world, the parents of the persons of history, and the divergence | built 20 Nov 2026 (Ramon, 20 Nov: «ok» on the recommendation to build the shadow world and the graph of persons first, then the death of a ruler as luck). No new state |
+| 11 | History where the world is still history: the shadow world, the parents of the persons of history, and the divergence | built 20 Nov 2026 (Ramon, 20 Nov: «ok» on the recommendation to build the shadow world and the graph of persons first, then the death of a ruler as luck). No new state | step 2, succession by the order of the realm with the families of the rulers, checked in a free world: built 22 Nov 2026 (Ramon, 22 Nov: «Erbfolge mit Familien» on the decision card); step 3, orders for 25 more realms: built 22 Nov 2026 (Ramon, 22 Nov: «Erbrecht für mehr Reiche»). No new state |
 
 ## Feature 1: persons of the 30 largest cities
 
@@ -869,8 +869,8 @@ rest, the firms of the cities work on the working days of their owner's faith, a
 days of its own faith (the owner of a firm too since economy feature 20). The calendars are a pure function
 of the faith and the date (`src/sim/holy_days.ts`): nothing of them is saved, the same year always gives the same
 days. The economy reads them (economy feature 19, docs/ECONOMY_DESIGN.md, section 19); the persons' own day follows:
-step 4, sickness and childbed, is feature 9; the contracts of step 6 (phase A) are feature 10; templates and
-places (step 5) and a target income (phase B of step 6) are open.
+step 4, sickness and childbed, is feature 9; the contracts of step 6 (phase A) are feature 10; the day plan from
+templates (step 5) is feature 12; a target income (phase B of step 6) is open.
 
 ### The calendars
 
@@ -928,7 +928,7 @@ today (1 Ramaḍān 1445 = 11 March 2024, Rosh Hashanah 5784 and 5785, Easter 20
   purse of a person with the calendar of that person's faith: in a mixed city a Jewish family buys on a Sunday
   from the firms that work then or hold stock.
 - A firm without an owner works every day; a household of a faith without days of rest buys every day.
-- No seasons and no hours of the day yet: those are the templates of step 5.
+- No seasons and no hours of the day here: those are the templates of step 5 (feature 12).
 
 ## Feature 9: sickness and childbed
 
@@ -1053,8 +1053,8 @@ health and of the 18th century. What the days away do to the economies of the ci
 ### Limits
 
 - **No seasons and no epidemics.** The club's rate is a mean over 75 years; the sicknesses of winter, the summer
-  fluxes and the years of plague or famine are not in it. Steps 5 (templates with seasons) and a later feature of
-  epidemics would add them.
+  fluxes and the years of plague or famine are not in it. The day plan (feature 12) gives the work its seasons, not
+  the sickness; a later feature of epidemics would add them.
 - **Sickness and death are apart.** The day of death is drawn by feature 2, the sicknesses by this feature; a person
   who dies need not have been sick, and a long sickness does not raise the risk of death. The club had 12.6 sicknesses per
   death, Ramsey 17.5 (5.7 % of its cases fatal).
@@ -1127,9 +1127,10 @@ feature 11), and a widow who heads her family works by the day.
   same for both contracts.
 - **The family stands in first** (economy feature 24, Ramon's choice of 20 November 2026). A sick tenant found "a
   family member or even a hired laborer" (Owen, Brown & Skinner 2025, Journal of British Studies 64, e92, p. 5): an
-  adult of the family who does not work and is not away himself takes the place for the day, and the pay goes to the
-  household of the worker who is away. Where nobody of the family is at home and no worker without work is left, the
-  place stays empty for the day.
+  adult of the family who does not work and is not away himself takes the place for the day. For a day labourer the
+  pay of the day goes to his household; for a servant, whose wage goes on, the firm pays nothing more (Ramon's choice
+  of 21 November 2026, «Ohne Zusatzlohn für Knechte»). Where nobody of the family is at home and no worker without
+  work is left, the place stays empty for the day.
 - **The day labourer's days are not his own.** He works every day his firm works and he is there; how many days a day
   labourer wanted and found work (a target income) is phase B of the proposal, a choice of its own.
 
@@ -1173,8 +1174,362 @@ are not born, the crown stays with nobody, and the divergence names the king, th
 
 ### Limits
 
-- **Nobody takes a crown that history gave to an unborn person.** A succession of the world's own is the next step.
+- **Nobody takes a crown that history gave to an unborn person.** Step 2 (below) gives it to somebody.
 - **Few mothers, no spouses.** The children of a queen who dies early stay unborn only where the chronicle knows her
-  as their mother (44 persons); weddings are not in the chronicle.
+  as their mother (44 persons); weddings are not in the chronicle. Step 2 fetched the families: 1,934 mothers.
 - **Wikidata could not be read from the cloud** (query.wikidata.org refuses it); the parents are those of the
-  holders.csv already in the repository.
+  holders.csv already in the repository. Step 2 fetched them on Ramon's Mac.
+
+### Step 2: the heir by the order of the realm, and a free world (22 November 2026)
+
+Ramon chose «Erbfolge mit Familien» on 22 November 2026: the families of the rulers from Wikidata, the succession by
+the realm's order (Kokkonen & Sundell 2014), checked in a free test world where the rulers die on days of their own;
+the game stays on history.
+
+**The families.** `tools/history/rulers/families.py` walks Wikidata from the 3,138 persons of the chronicle along
+father, mother and child, up to 4 steps, born and dead within 1100–1848 (OWN RULE: the window keeps the forefathers a
+succession of 1291 can go through, and leaves out the ancient lines Wikidata links to; 4 steps reach a ruler's first
+cousins and the grandfather's brothers, and further through the rulers among them): 32,577 persons (`data/history/rulers/wikidata/families/`). The chronicle carries the
+29,379 who never reigned as kin (64 without a known sex are left out: the orders go by sex), with father and mother;
+4,222 rulers now have 2,403 fathers and 1,934 mothers (892 and 44 before). Where Wikidata names two fathers or two
+mothers the person has none (213, counted). A kin has no happenings: history never brings them into the world, and
+they come into it only when they inherit.
+
+**The orders of succession** are those Kokkonen & Sundell (2014, Delivering Stability: Primogeniture and Autocratic
+Survival in European Monarchies 1000–1800, APSR 108(2), online appendix Table B1) code de jure for each monarch,
+carried to the 27 realms of the chronicle that are states of their sample, with the year an order begins and the year
+a state leaves the sample (Table B4; then no order is known): `data/history/rulers/succession.csv`.
+`src/sim/systems/heirs.ts`:
+
+| Order | The heir | Source |
+|---|---|---|
+| primogeniture | the eldest son, the line of a son who died before his father before his younger brothers; the male line first | "the principle of letting the oldest son inherit power" (p. 439), coded as agnatic primogeniture (p. 441) |
+| primogeniture, no male of the male line alive | by the same order through the daughters (male preference) | OWN RULE: the sources read give no rule for an extinct male line; Naples, Castile, Portugal and Scotland went so |
+| agnatic seniority | the eldest living male of the male line of the nearest forefather who has one | "the ruler's oldest brother inherited the throne before any of his sons" (p. 438) |
+| election | nobody by blood | p. 438 |
+
+**Where a crown goes** when history's holder of the day is not in the world (unborn, or dead in the world before the
+day history lets them die), at the end of the day (`src/sim/systems/succession.ts`):
+
+1. To a person history has reigning that day whom the world has alive (the minimal-rewrite rule: Tetlock & Belkin
+   1996, Counterfactual Thought Experiments in World Politics, ch. 1).
+2. Else to the heir of the last holder by the realm's order; a kin comes into the world for it.
+3. Else (an election, no order known, or no heir by blood) to the next person history let take the crown whom the
+   world has alive, only earlier. OWN RULE: no model of an election or of an unknown order was read; this keeps the
+   choice of history and moves only the day.
+4. Else the crown stays with nobody until history's next holder takes it.
+
+An accession of history takes the crown only where the crown is history's: nobody holds it, or a person history has
+reigning there. A crown the world gave to a person of its own stays with them.
+
+**The free world** (`World.rulerDeaths = 'drawn'`, only in `npm run drift:check`): every person of history with a known
+birth dies on a day of the life table (feature 2), the same day once in the world as before (`lifeEnd`), and a ruler
+can be murdered while holding a crown at a constant rate of 1,000 per 100,000 ruler-years (Eisner 2011, Killing
+Kings: Patterns of Regicide in Europe, AD 600–1800, British Journal of Criminology 51(3), 556–577; only the abstract
+was read). A parent the world does not have also dies on that day, so a child conceived after it is not born.
+
+### Measured (`npm run drift:check -- 5 25`, world of 1291, 5 seeds, mean per seed)
+
+The world that nothing touches is still history on every 91st day from 1291 to 1848 with the kin and the orders
+(`tests/divergence.test.ts`). The free world:
+
+| Year | Crowns not with history's holder | Crowns held (history) | Held by kin | Persons alive in one, dead in the other | Persons of history not born |
+|---|---|---|---|---|---|
+| 1316 | 39.4 | 177.0 (202) | 3.6 | 74.6 | 16.6 |
+| 1366 | 58.4 | 137.0 (177) | 6.0 | 38.0 | 79.0 |
+| 1416 | 69.4 | 108.0 (157) | 6.2 | 25.0 | 169.0 |
+| 1491 | 71.2 | 79.8 (131) | 4.6 | 21.2 | 311.0 |
+| 1566 | 70.4 | 57.6 (105) | 4.6 | 15.6 | 432.6 |
+| 1666 | 56.0 | 39.4 (64) | 1.8 | 10.4 | 540.0 |
+| 1766 | 49.6 | 27.6 (59) | 0.6 | 4.2 | 625.0 |
+| 1848 | 30.4 | 14.0 (31) | 1.0 | 2.8 | 658.0 |
+
+Of the 4,222 rulers, 658 are never born by 1848. The crowns that differ are mostly empty, and almost all empty ones
+are in realms without a known order: in one world (seed 1292) 56 of the 60 empty crowns of 1366 and 73 of the 80 of
+1491, mostly bishoprics, the principalities of the Empire, the Rus' and the realms outside Europe. A realm with an
+order finds an heir: in that world 12 of its 16 differing crowns of 1366 have one (Bohemia, Austria, Naples, Norway
+and Moscow with a kin), and an heir by the daughters can bring a crown far (Naples to a Portuguese, Milan to a
+Hohenzollern).
+
+### Limits of step 2
+
+- **Most realms have no order.** Kokkonen & Sundell code 27 of the chronicle's realms; the others wait for history's
+  next holder, who is in the world early only when born there. Step 3 adds 25 more from other sources.
+- **Electors and claimants are not modelled.** An election keeps history's choice and only moves the day.
+- **The orders are de jure** as coded, without the special laws of a realm: where no male of the male line lives,
+  France too goes through the daughters (the OWN RULE above), though its Salic law shut them out (step 3: the male
+  line only from 1316).
+- **Eisner 2011** was read only in its abstract; the rate is taken as constant over time and realms.
+- **Spouses are fetched but not used:** a widow's or widower's second marriage is not in the chronicle.
+
+### Step 3: orders of succession for more realms (22 November 2026)
+
+Ramon chose «Erbrecht für mehr Reiche» on 22 November 2026, after the free world of step 2 showed that most empty
+crowns lie in realms without an order. 25 realms more have one now (52 in all), and the orders of
+`src/sim/systems/heirs.ts` grew by four:
+
+| Order | The heir | Where, and the source |
+|---|---|---|
+| male primogeniture | as primogeniture, the daughters never | the house laws that shut them out or let the fief revert on the extinction of the male stem: Württemberg from 1495, Mömpelgard from 1473, Mecklenburg from 1701, Brunswick-Lüneburg from 1683, Wolfenbüttel from 1535, Anhalt-Bernburg from 1709, Bavaria from 1506, Zollern from 1833 (Velde, Succession Laws in Germany, heraldica.org, after Schulze, Die Hausgesetze der regierenden deutschen Fürstenhäuser, 1862–83); the French crown from 1316 (Velde, The Salic Law: the crown was denied to female claimants in 1316 and 1322); the apanage of Bourbon from 1374 (Velde, Apanages: the male restriction standard by an ordinance of Charles V) |
+| cognatic primogeniture | the sons and then the daughters, each with their line, before the brothers of the last holder | the fiefs of France: Brittany, Flanders, Armagnac, Foix-Béarn, Périgord, Comminges, Albret, Burgundy until 1363, Bourbon until 1374 ("the fiefs of France passed by primogeniture to males and, in the absence of males, to females", Velde, The Salic Law); Brabant and Hainaut (the Low Countries before the Burgundians "not only enabled and permitted female succession but demanded it", Lecuppre 2025, Naturalisation of Power, Micrologus Library 127, p. 225; the order before the brothers is the French one, as Lecuppre gives none) |
+| partible | the sons share the land; OWN RULE: the eldest son keeps the realm, as by male primogeniture (the partitions are realms of the chronicle of their own) | the German houses before their house laws: Württemberg, Hesse, Mecklenburg, Lippe, Brunswick, Oldenburg, Anhalt, Bavaria, Lower Bavaria, Thuringia and Meissen (Velde, as above) |
+| union | the holder of the other crown in the world | where Kokkonen & Sundell (2014, Table B4) have a state leave their sample for a dynastic union: Aragon with Castile from 1479, Sicily with Aragon from 1409, Naples with Aragon from 1504, Milan with Castile from 1535, Norway with Denmark from 1559, Scotland with England from 1625, Bohemia and Hungary with Austria from 1740 |
+
+Württemberg 1482–1495 and Brunswick 1374–1428 are agnatic seniority ("a form of seniorat", Velde). Lippe from 1593,
+Mecklenburg from 1573 and Oldenburg from 1603 are primogeniture as Kokkonen & Sundell code it, since the pages read
+do not say whether daughters were shut out. Burgundy from 1363 has no order: its grant names "haeredes suos", male
+or female (Velde, Apanages). A crown in union is settled after the others of the day, so that it finds the other's
+holder. The realm a union follows is the one whose holder history has holding both (Naples in 1504: Ferdinand of
+Aragon, who did not hold Castile).
+
+#### Measured (world of 1291, free world, mean per seed)
+
+| | Empty crown-years, 1292–1848 (3 seeds) | Crown-years with a holder of the world's own | Crowns held 1491 / 1848 (`drift:check`, 5 seeds; history 131 / 31) |
+|---|---|---|---|
+| step 2 (27 orders) | 24,224 | 7,445 | 79.8 / 14.0 |
+| step 3 (52 orders) | 20,038 | 11,877 | 90.0 / 18.8 |
+
+The empty crown-years fall by a sixth; Lippe from 502 to 260 years, Mecklenburg from 501 to 191. Two causes remain:
+
+- **Realms without a source** (15,786 of the empty crown-years): Circassia, Belozersk, Luxembourg, Schleswig, Ceuta,
+  the Nassau lines, Saarbrücken, Treviso, Ferrara, Namur, the Franche-Comté, Tyrol, Holland, Geneva, the Rus' and the
+  realms outside Europe. No house law or study of their succession could be read: heraldica.org has no page on them,
+  no readable copy of Kollmann 1990 on the collateral succession of the Rus' turned up, nor a study of the Low
+  Countries beyond Brabant and Hainaut.
+- **Lines that die out** (4,252 under a known order): the world brings no child of a ruler into being that history
+  does not have, so a line the world has cut short has nobody after its last kin. Where the order is of the male line
+  only, this shows most: France is empty 186 years per world now (29 when the daughters could inherit), Württemberg
+  403. Children of the rulers of the world's own would be the next step.
+
+### Limits of step 3
+
+- The house laws are read through Velde's pages (heraldica.org), which give Schulze's texts and others; parts of some
+  pages were read only in a summary (the female clause of Lippe 1593, the 1608 Gottorp statute), and those were left
+  out.
+- Partitions are not modelled: a realm of partible inheritance goes to the eldest son (OWN RULE above).
+- The cognatic order of Brabant and Hainaut takes the French order of daughters before brothers; Lecuppre states only
+  that daughters succeeded.
+
+## Feature 12: the day plan
+
+Step 5 of way A of the proposal «Personen: Archiv der Toten und Tagesplan» (feature 7), after the proposal of
+20 November 2026 («Vorschlag: Tagesplan der Personen und Reisen der Herrscher»,
+https://claude.ai/artifact/Bi91xAnUNQtxCw3hkKKuks), to which Ramon said yes the same day («5. gut aber später») and
+which he set going on 21 November («ok»). The travels of the rulers of the same proposal are in the itineraries
+(`src/sim/content/itineraries.ts`, `src/sim/content/travel.ts`). On the map a ruler between two places of the way
+rides it as a horseman, at every distance (step C of 21 November, «wir starten mit a dann b und c»: `src/figures/
+horse.ts`, `src/worldprobe/view_riders.ts`); where the ruler stays, the dot of the ruler stands at the place, and near
+the ruler's figure stands in the town the ruler stays in (GET /people lists a person of history there).
+
+Every person has a plan of the day: what the person does at which hour, and where. The plan is a pure function of
+the person's part in the world, the calendar of the person's days of work, the place and the day
+(`src/sim/people/day_plan.ts`), as the calendars of feature 8 and the days away of feature 9 are: nothing of it is
+saved, it draws nothing, and the economy does not read it. The world server adds today's plan to a living person
+(`GET /person/<uid>`, `src/net/plan.ts`), and the card of a figure shows the kind of day and what the person does at
+the world's hour (`src/people/plan_lines.ts`; the hour runs from the world's day message and its pace,
+`worldHour` in `src/net/client.ts`).
+
+### Templates
+
+Large simulations give every person the typical day of the person's role: FRED a list of places for the day by
+weekday for each profile (Grefenstette et al. 2013, BMC Public Health 13, 940), JUNE the same for the 53 million
+persons of England (Aylett-Bullock et al. 2021); in Belgian time use seven patterns cover 81.4 % of the working days
+(Aerts et al.). Here the template is chosen by the person's part, the kind of the day and the season. No source gives
+the shares of several templates within one part, so there is one template a part and no draw.
+
+| Part (`WHO`) | Who | A working day |
+|---|---|---|
+| child | under 15, the working age of the economy | at home |
+| home | an adult who does not work | at home |
+| farm | a worker of a firm of agriculture, or its owner | the work of the farming year, sunrise to sunset |
+| craft | of a firm of industry | in the workshop, sunrise to sunset |
+| trade | of a firm of the services | at work, sunrise to sunset; on the market day at the market to noon |
+| bank | the owner of the city's bank | in the bank, sunrise to sunset |
+| seeking | a worker without work | at the hiring place, the market, for the hour after sunrise, then at home |
+| ruler | holds a crown | holds court where staying; rides from sunrise to sunset when on the way |
+
+| Rule | Source |
+|---|---|
+| The kind of the day is the calendar's (feature 8): a worker keeps the days of the firm's owner's faith, everybody else those of the own faith | as in the economy (economy feature 19) |
+| Work from sunrise to sunset; sunrise and sunset by latitude and day (`src/sim/people/sun.ts`, the approximate solar coordinates of the U.S. Naval Observatory, from the Julian day number) | Nieuwpoort weavers between Easter and St Michael, not before sunrise at Saint-Omer (Stabel 2014, TSEG 11(4), pp. 38–41); no night work, "the light at night does not suffice" (Millett 1915 on the Livre des métiers) |
+| The midday meal at noon, an hour and a half | work stopped at noon, «entre deux cloques du mengier» (Douai 1287, Stabel 2014, p. 38); the length is the Artificers and Labourers Act of 1514 as Wikipedia gives it, without a source there: out of period, the only length read |
+| A half day (Saturdays and the eves of the Latin feasts): work to noon | Stabel 2014, pp. 36–38 |
+| A day of rest: the parish church at terce, for one of the twelve unequal hours | going to the parish church: the decretals of Gregory IX, X 3.29.2 (Kirkland 2021); unequal hours: Riis. OWN RULE: the hour of the mass is not in a source read |
+| The market once a week, on a set day | Letters, Gazetteer of Markets and Fairs in England and Wales to 1516. OWN RULE: the day of each place drawn from Monday to Saturday (Sunday markets were displaced in the early 13th century, same source). OWN RULE: the services at the market from sunrise to noon |
+| The worker without work at the hiring place for the hour after the bell | the corn market of Douai, within the hour after the bell (1403, Stabel 2014, pp. 47–48); hiring "in a common place" of the market towns (Statute of Labourers 1351) |
+| Sick or in childbed: at home all day | feature 9, the same days the economy has |
+| Sleep from 21 o'clock, or from sunset where it is later, to sunrise | OWN RULE after Ekirch 2024 (Medical History 68): to bed between 21 and 22, from early modern sources, disputed |
+
+The farming year (`src/sim/people/farm_year.ts`), on the days of the Julian calendar the sources give:
+
+| From | Work | Source |
+|---|---|---|
+| 1 December | threshing in the barn | through the winter, oats not before Christmas (Grosseteste, Rules, c. 1240) |
+| 1 February | spring corn and dung | February and March (the research of feature 7, chapter 5) |
+| 1 April | ploughing the fallow | "April is a good time for fallowing" (Walter of Henley, 1270s) |
+| 1 June | hay | June (the research of feature 7) |
+| 24 June | weeding, the second ploughing of the fallow | after St John's Day (Walter of Henley) |
+| 1 August | the harvest | "five weeks in August and early September" (Ramsey: Owen, Brown & Skinner 2025); reaping paid from the first week of August (Statute of Labourers 1351) |
+| 5 September | ploughing and sowing the winter corn | the seed changed at Michaelmas (Walter of Henley); the winter corn in the autumn (research of feature 7) |
+
+Which farming year a place follows goes by its land, not by the faith of its people (step D of 21 November, after
+the proposal «Vorschlag: Bauernjahr für Süden und Islam», https://claude.ai/artifact/T8KjRYpoP6BCsN8wtTCGC6, in the
+variant Ramon chose, «Mittelmeer und Irak», merged and deployed on his word «mergen deployen»): the
+Muslim almanacs, too, set the field work by the months of the sun (the calendar of Córdoba by the months January to
+December, Ibn Mammātī by the Coptic months; filaha.org), and the lunar year of the hijra goes round all seasons in
+some 33 years. The farming year of each land place is worked out from the region of its province (data/geo.json) and
+its climate (`public/data/place_climate.json`, written by `tools/worldprobe/build_place_climate.ts` from the world
+graphic's climate layer, the Köppen-Geiger zones), by the world loader (`World.farmYear`) and on the main thread
+(`src/figures/plan_places.ts`) alike:
+
+| Farming year | Places | Source |
+|---|---|---|
+| Mediterranean | the Mediterranean climate (Köppen-Geiger Cs) in Iberia, France, Italy, Greece, the Balkans, Anatolia, the Levant and the Maghreb; OWN RULE: in Iberia, the Maghreb and the Levant also the steppe and the desert (the same winter rains; Toledo and Zaragoza lay in al-Andalus) | the calendar of Córdoba, 961 |
+| Mesopotamia | the region of Mesopotamia | Handbook of Mesopotamia, vol. I (Naval Staff, 1918), pp. 176–177: not medieval |
+| North | everywhere else, also Egypt, Persia, the steppe, Arabia and the Sahel, for which no source with months could be read (Ibn Mammātī's calendar, ed. Pellat 1986; Rabie 1981; Rashīd al-Dīn's *Āthār wa aḥyāʾ*; Lambton 1977 are not online) | above |
+
+The calendar of Córdoba (ʿArīb ibn Saʿd; English extracts by John Brogden after Dozy's edition of 1873, filaha.org)
+names months only; OWN RULE: each work begins on the first of its month, and where a month names the corn and other
+work, the corn's goes first:
+
+| From | Work | The calendar |
+|---|---|---|
+| 1 January | pruning and setting the vines | January "the vines … are pruned", February "the vine shoots transplanted" |
+| 1 March | planting in the gardens and watered fields | March "Sugar cane is planted", April "rice and beans are sown" |
+| 1 May | the harvest | May "farīk is gathered" (the green early wheat), June "the grain on the threshing floor is weighed" |
+| 1 July | threshing out of doors, on the threshing floor | July "grain is harvested and barley is threshed" |
+| 1 August | planting in the gardens | "autumn beans, sky-blue stock, turnips, carrots, chards" |
+| 1 September | ploughing and sowing | September "ploughed and sown in the mountains", November "sowing activities reach their peak" (the olive picking that "commences" in October gives way) |
+| 1 December | planting in the gardens | "White poppy is sown, and also garlic" |
+
+Mesopotamia, after the handbook: from 1 September sowing (wheat and barley "Sep–Oct or Nov–end Jan", the spring crops
+to March), from 1 April the harvest ("The harvest begins in April"), from 1 June threshing on the floor (OWN RULE: the
+handbook says only "after drying", here the two months after the harvest), from 1 August the harvest of the summer
+crops (rice, millet, sesame, cotton; August to October, before the sowing from September). Threshing on the floor is
+field work: the figure stays at the furlong (`src/figures/schedule.ts`), the card says «auf der Tenne».
+
+### The fields by the season
+
+The fields of the world graphic show the world's day: the corn ploughed, sown, young and green, grown tall, turning
+gold, reaped, the stubble, and the vines bare, in leaf and turned, on every step of the zoom; and they go round their
+rotation year by year (Ramon, 21 November 2026, «Felder nach Jahreszeit», in the variant «Voll, mit Fruchtfolge»).
+What a field shows on a day is a pure function of its farming year, its course in the year the pieces are built for,
+its courses, its own number and the day (`src/worldprobe/field_season.ts`):
+
+- Each field is ploughed and sown on a day of the sowing weeks of its farming year, and reaped on a day of the harvest
+  weeks (the weeks above), spread over them by the field's own number.
+- Between sowing and reaping the corn goes by the phases of wheat in the benchmark season of the AHDB Wheat growth
+  guide, counted back from the day it is harvest ripe: first node 120 days before, flowering 59, the canopy
+  senescing 50, all green lost 11. The harvest of the north begins about 7 August of the Julian calendar (Pribyl,
+  Cornes & Pfister 2012, Table 2).
+- Of three courses the winter corn comes on last year's fallow, the spring corn on last year's winter corn, the
+  fallow follows the spring corn; of two, corn and fallow take turns (Slicher van Bath 1963).
+- OWN RULES, where the sources give no number: the corn comes up two weeks after it is sown and stands at a sixth of
+  its height until it shoots; a ploughed fallow shows its earth for four weeks; the vines' leaves come out over a
+  month and turn and fall over the month after the vintage; the colours of bare wood and turned leaves are by eye.
+
+The pieces are built in the high summer of the year they are built for, as before, and carry a season map: the code
+and own number of each field column (`src/worldprobe/season_codes.ts`). The stage reads the world's day and turns
+the fields' colours and heights from there (`src/lookprobe/stage/season_look.ts`, `seasons.ts`). The farming year of a
+field is that of its nearest place's region and its own land, as for the places above. The pieces' key changed with
+it: the world is downloaded once more, and the tables of steps 1 to 7 were built again.
+
+### Measured (`npm run dayplan:check -- 3`, world of 1291, seed 1291, all systems)
+
+Days at work a year by the plan, a half day as half (the day labourers by the calendar of their firm; in brackets the
+day labourers of that calendar):
+
+| | Year 1 (1291) | Year 2 (1292) | Year 3 (1293) |
+|---|---|---|---|
+| Day labourers, all | 272.8 | 278.5 | 273.1 |
+| of a firm of the Latin calendar | 241.1 (11,051) | 249.4 (11,211) | 241.7 (11,315) |
+| Orthodox | 282.4 (967) | 284.8 (974) | 281.7 (979) |
+| Sunday (the other churches) | 299.1 (103) | 301.0 (101) | 297.2 (105) |
+| Muslim | 349.8 (4,272) | 349.5 (4,337) | 349.8 (4,368) |
+| Servants by the year, all | 274.7 | 280.7 | 275.0 |
+| Needed by a day labourer before 1348, computed from wages: for the income of a servant by the year (Humphries & Weisdorf 2019, p. 18: "some four days of casual work per week") | about 208 | | |
+| for the food alone (Clark 2001, p. 20: "at least 201 days") | 201 or more | | |
+| for the grain livery of a famulus (Claridge, Delabastita & Gibbs 2024, p. 29) | 156 | | |
+
+Hours at work on a working day, workers of London, by month (year 3; sunrise to sunset less the meal, and the services'
+mornings at the market): 6.8, 8.3, 10.1, 12.3, 13.9, 14.4, 13.5, 12.0, 10.1, 8.4, 6.7, 6.0. Paris had "from 14 hours
+in summer to 8 in winter" (Millett 1915).
+
+After a restart from the snapshot of the last day, all 101,286 living persons have the same plan as before (the plan
+reads the state only, and keeps nothing of its own). Two runs of the same code gave the same numbers.
+
+### The figures of the towns
+
+The figures of the persons in the 30 great cities (src/figures) follow the plan at the world's hour. Each person may
+have four figures, each in the piece of the world that owns its column (src/figures/aims.ts): the one in the
+street of the town that it always had, one at the market (a column of the market of the land register, for those
+whom the plan takes there: the services on the market day and those who look for work at the hiring place) and
+one at a house of worship (a column within 12 blocks of the middle of one of the town's landmarks that are
+cathedrals, churches, abbeys, convents or Friday mosques; OWN RULE, a drawing value: the great churches of the
+register are 35 to 70 blocks long, and those who find no street there are inside), and for a worker in agriculture
+one at a furlong of the town (src/figures/farmers.ts): a furlong of the land register's fields round the town,
+drawn from the person's id, at a free block of its balk, facing it, bent over the hoe (tending the vines standing).
+In the furlongs of a town whose persons are known no anonymous farmer works. A person's figures wear the same,
+drawn from the person's id; in the field a farmer wears the farm estate. Once a second the browser works out which of them is on the stage
+(src/figures/schedule.ts, the plan as the world server has it for the card of the person):
+
+| The plan has the person | The figure on the stage |
+|---|---|
+| at the market, at the hiring place | at the market |
+| at the mass | at the house of worship |
+| at work in the services | in the street (OWN RULE, a drawing rule: they sell, carry and serve in the town) |
+| at the work of the farming year | at the furlong; none while threshing in the barn (farm_year.ts) |
+| at work in a workshop, in the bank | none |
+| at home or at the meal, between sunrise and sunset | in the street (OWN RULE, a drawing rule: the houses have no inside to show) |
+| at home after sunset, asleep, sick, in childbed | none |
+| a ruler | in the street at every hour, where the map mode of the rulers finds them |
+
+At the speeds at which an hour of the world lasts less than a second (a day under 24 seconds), every day is shown in
+the middle of the hour of the mass, three and a half unequal hours after sunrise (OWN RULE, a drawing rule): on a
+day of rest at the house of worship, on the market day at the market, on the others at work. The figures stand
+still at the market and at the house of worship; they walk only in the street.
+
+The figures show the persons as they are on the world's day (src/people/town_rolls.ts). A piece's figures are built
+with the lists of the persons the world server gave when the piece was built, which is long ago for a piece kept on
+disk: a day of the world passes in four minutes, a year in a day. Once a day of the world, and at most once a minute
+(OWN RULE, a drawing value: at the highest speeds the pieces of the towns would be built again every second), the
+browser asks for the lists of the places whose figures are on the stage again:
+
+- who is no longer listed at the place (dead, or moved away) leaves the stage at once, and the part, the calendar and
+  a birth are those of the new list: a mother in childbed stays at home (src/figures/schedule.ts);
+- each town has a number drawn from who its persons are (people.ts `rollOf`), which the figures keep from the lists
+  they were built with (`Figures.rolls`). Where a town's persons have changed (the dead, the young who come to the
+  age of 14 from which the figures are drawn, a ruler who arrives or leaves), the workers take the new lists and
+  build the figures of its pieces again; the land of a piece stays on the stage as it is and only its figures change
+  (src/worldprobe/pieces.ts `renewFigures`), and the piece is kept on disk anew. A change of work or a birth changes
+  no figure that is built and is followed on the stage alone.
+
+### Limits
+
+- **The day labourer works more days than the sources compute.** By his plan a day labourer works on every working
+  day of his firm on which he is not away, as in the economy (feature 10): 241 to 249 days a year in a firm of the
+  Latin calendar and 273 to 279 over all calendars. Before 1348 a day labourer needed about 208 days for the income
+  of a servant by the year ("some four days of casual work per week", Humphries & Weisdorf 2019, p. 18 of the
+  accepted manuscript), at least 201 for his food alone (Clark 2001, p. 20) and 156 for the grain livery of a famulus
+  (Claridge, Delabastita & Gibbs 2024, p. 29). All three are computed from wages and none is counted; no source read
+  counts the days before 1348 (the proposal «Vorschlag: Arbeitstage der Tagelöhner vor der Pest»,
+  https://claude.ai/artifact/8yyRoSFbwsLTLJ2kaR5nFW, 21 November 2026; Ramon chose «A: Prüfwert berichtigen»: the
+  rule stays, the check is set right). The check read 175 to 200 days before, which none of these sources gives. How many days a day labourer wanted and found work is phase B of step 6 (a target
+  income), a choice of its own. The templates do not close the gap and are not set to.
+- **One template a part.** The servants by the year and the day labourers have the same day; the owner works as his
+  workers do; nobody of a family goes to the market to buy (the households buy every working day in the economy, and
+  no source read says how often a family went to the market); the women of the farmsteads do not go into the field in
+  the harvest; children are at home.
+- **England's year everywhere.** The farming year is that of the English treatises; the Italian cycles of the months
+  set the field work a month earlier, and the Mediterranean and the lands of Islam have years of their own. The
+  hours are of local solar time and follow the sun alone: Douai's seasons of the bells (All Saints, the first Sunday
+  of Lent, Stabel 2014, p. 37) and the closing bell of winter are not apart.
+- **No inn, no lodging.** A ruler on the way sleeps from sunset; where, the itinerary does not say.
+- **The figures of the towns follow the plan as far as the town shows it** (above): the workshop, the bank and the
+  barn have no figures of the persons. A farmer works the same furlong every day, one drawn by the id and not that of
+  the person's own farmstead, and at the same pose whatever the work of the farming year (the hoe: no plough, scythe or
+  sickle in the kit).
+- **The figures know the persons as on the last day their list was fetched** (above): up to a day of the world, and
+  at least a minute, late. A person whose part changes keeps the figures of the part the piece was built with until
+  the persons of the town change: a farmer who loses his work is not at the hiring place, and one who finds work in
+  the fields is not at the furlong, meanwhile.

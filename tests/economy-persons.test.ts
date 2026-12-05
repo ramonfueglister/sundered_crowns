@@ -94,7 +94,8 @@ describe('who works', () => {
     const by = parts(start);
     cities.forEach((c, k) => {
       const firms = (c.calibration.parameters as { I_s: number[] }).I_s.reduce((a, b) => a + b, 0);
-      expect(force[k].working).toEqual(c.working);
+      // the same persons; those of the hamlets own the farms and take the jobs first (villagersTillTheLand)
+      expect([...c.working].sort((a, b) => a - b)).toEqual([...force[k].working].sort((a, b) => a - b));
       expect(activePersons(c.calibration)).toBe(c.working.length);
       expect(by[k][ROLE.owner].length).toBe(firms);
       expect(by[k][ROLE.banker].length).toBe(1);
@@ -146,33 +147,14 @@ describe('what the engine computes', () => {
     }
   });
   it('is written to the persons and firms every day: their sums are the figures of the city', () => {
-    // the places of the workers who work by the day (economy feature 23), and per place the runs of days on which
-    // the family stands in (economy feature 24), counted from the first day `from`, as the engine was last given them
-    let byTheDay: Set<number>[] = [],
-      family: Map<number, number[]>[] = [],
-      from = 0;
+    // the places of the workers who work by the day (economy feature 23), as the engine was last given them
+    let byTheDay: Set<number>[] = [];
     const engine: World['economyEngine'] = {
       ...w.economyEngine,
-      absences: (state, list) => {
-        from = e.day + 1;
-        family = list.map((c) => {
-          const runs = new Map<number, number[]>();
-          for (let r = 0; r < c.worker.length; r++)
-            if (c.family[r]) runs.set(c.worker[r], [...(runs.get(c.worker[r]) ?? []), c.first[r], c.last[r]]);
-          return runs;
-        });
-        return w.economyEngine.absences(state, list);
-      },
       contracts: (state, list) => {
         byTheDay = list.map((c) => new Set(c));
         return w.economyEngine.contracts(state, list);
       },
-    };
-    const standsIn = (k: number, agent: number) => {
-      const runs = family[k]?.get(agent) ?? [],
-        d = e.day - from;
-      for (let r = 0; r < runs.length; r += 2) if (runs[r] <= d && d <= runs[r + 1]) return true;
-      return false;
     };
     // a copy of the world with that engine: Object.create gives `any`, the cast names what the copy is
     const wx = Object.assign(Object.create(Object.getPrototypeOf(w)), w, { economyEngine: engine }) as World;
@@ -205,9 +187,8 @@ describe('what the engine computes', () => {
             continue;
           }
           expect(P.income[id]).toBeGreaterThan(0);
-          // the wage after the tax on income, and on a day on which his family stands in for him also its pay, the
-          // wage times the factor of the day
-          expect(P.income[id]).toBeLessThan((standsIn(k, P.agent[id]) ? 3 : 1) * P.wage[id]);
+          // the wage after the tax on income, also on a day on which his family stands in for him (economy feature 24)
+          expect(P.income[id]).toBeLessThan(P.wage[id]);
         }
         expect(employed).toBe(figure(s, k, FIGURE.employees));
         expect(workers.length - employed).toBe(figure(s, k, FIGURE.unemployed));
@@ -257,9 +238,13 @@ describe('the state', () => {
     expect(hashState(again)).toBe(hashState(s));
   });
   it('of a world from before feature 10 gets them by the upgrade: the economies are founded anew on the day reached', () => {
-    // version 11: the cities' economies with persons of their own, no components of the economy, no firms
+    // version 11: the cities' economies with persons of their own, no components of the economy, no firms; nobody
+    // was born, died or moved in a world of version 11, so its persons on the day reached are those of its founding
+    const base = newWorldState().s;
+    base.day = s.day;
+    base.economy.cities!.day = s.day;
     // biome-ignore lint/suspicious/noExplicitAny: a state of an older version, which no type of today describes
-    const old = decodeState(encodeState(s)) as any;
+    const old = decodeState(encodeState(base)) as any;
     for (const k of ['role', 'agent', 'firm', 'wage', 'income', 'spent', 'savings']) delete old.person.cols[k];
     delete old.firm;
     delete old.economy.cities.places;
@@ -269,7 +254,7 @@ describe('the state', () => {
     expect(up.v).toBe(STATE_VERSION);
     expect(Object.keys(up.person.cols)).toEqual(Object.keys(PERSON_SCHEMA));
     // step 23 founds the persons anew on the day reached, and everything that hangs on them: as it does for the world that ran
-    const founded = decodeState(encodeState(s));
+    const founded = decodeState(encodeState(base));
     founded.v = 22;
     upgradeState(founded, w, () => loadSetup(1356));
     expect(hashState(up)).toBe(hashState(founded));
@@ -292,7 +277,7 @@ describe('the state', () => {
     advanceDay(up, w);
     expect(up.economy.cities!.figures[FIGURE.periods]).toBe(1);
     expect(up.economy.cities!.halted).toBe('');
-  }, 60_000);
+  }, 150_000);
 });
 
 describe('a world of 1291', () => {

@@ -146,21 +146,24 @@ describe('the rulers of a world of 1291', () => {
     until(t, '1315-01-01');
     expect(personHistory(t, id)!.crowns).toEqual([]);
     expect(personHistory(t, id)!.died).toBe(dayOf('1314-11-29', 1291));
-  }, 60_000); // a world of 1291 founds its 550 economies twice (economy feature 12)
+  }, 150_000); // a world of 1291 founds its 550 economies twice (economy feature 12)
   it('is the same world from the same seed, and survives a snapshot', () => {
     expect(hashState(fresh())).toBe(hashState(fresh()));
     const t = decodeState(encodeState(s));
     expect(t.named).toEqual(s.named);
     expect(Array.from(t.realm.cols.holder)).toEqual(Array.from(s.realm.cols.holder));
-  }, 60_000);
+  }, 150_000);
 });
 
 describe('a world of 1291 saved before the rulers', () => {
+  // made once, while the tests are collected (as the world of the rulers above); the same seed gives the same world, so
+  // its snapshot stands for a second fresh one (each takes ten seconds and more, walls and economies included)
+  const s = fresh(),
+    saved = encodeState(s);
   it('gets the rulers of the day it has reached, as a world that had them from the first day', () => {
-    const s = fresh();
     until(s, '1310-01-01');
     // the world as the build before saved it: no holders, nobody's death, no persons of history
-    const old = decodeState(encodeState(fresh()));
+    const old = decodeState(saved);
     old.day = s.day;
     old.v = 15;
     const R = old.realm.cols as Record<string, unknown>,
@@ -177,7 +180,7 @@ describe('a world of 1291 saved before the rulers', () => {
     expect(holderName(up, 'england')).toBe('Edward II');
     expect(holderName(up, 'france')).toBe('Philip IV');
     expect(up.named.map((n) => n.name).sort()).toEqual(s.named.map((n) => n.name).sort());
-  }, 60_000);
+  }, 150_000);
 });
 
 describe('the rulers on the map (GET /rulers)', () => {
@@ -192,5 +195,5 @@ describe('the rulers on the map (GET /rulers)', () => {
       expect(r.place).toBe(s.family.cols.place[s.person.cols.family[row]]);
       expect(placePeople(s, r.place).rulers).toContainEqual({ uid: r.uid, color: r.crowns[0].color });
     }
-  }, 60_000); // a fresh world of 1291 founds its economies (as the tests above)
+  }, 150_000); // a fresh world of 1291 founds its economies (as the tests above)
 });

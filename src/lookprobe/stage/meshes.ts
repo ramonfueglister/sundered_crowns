@@ -2,6 +2,7 @@
 // (their colours read from the shape's field) and its faces on no grid (../faces.ts).
 import * as THREE from 'three/webgpu';
 import { faceHit, freeHit } from '../faces';
+import { coastOf } from '../sea_corners';
 import type { Shape } from '../shape';
 import { faceGeometry, fieldGeometry, freeGeometry, geometry } from './geometry';
 import type { Materials } from './materials';
@@ -13,6 +14,8 @@ function onStage(lists: THREE.BufferGeometry, material: THREE.Material, casts: b
   made.receiveShadow = true;
   made.userData.dots = new THREE.Vector2(0, 1);
   made.userData.ink = 1;
+  // (no season map: seasons.ts)
+  made.userData.season = new THREE.Vector4(0, 0, -1, 0);
   return made;
 }
 
@@ -33,14 +36,20 @@ function hitBy(made: THREE.Mesh, hit: (from: ArrayLike<number>, along: ArrayLike
 
 /** The stage's ways of making a mesh of a shape, with the materials it draws them with. */
 export function createMeshes(
-  m: Pick<Materials, 'faced' | 'gliding' | 'seaFaced' | 'fieldFaced' | 'fieldGliding' | 'fields' | 'freed'>,
+  m: Pick<
+    Materials,
+    'faced' | 'gliding' | 'seaFaced' | 'fieldFaced' | 'fieldGliding' | 'fields' | 'freed' | 'lakeFreed'
+  >,
 ) {
-  const { faced, gliding, seaFaced, fieldFaced, fieldGliding, fields, freed } = m;
+  const { faced, gliding, seaFaced, fieldFaced, fieldGliding, fields, freed, lakeFreed } = m;
   const mesh = (shape: Shape, material: THREE.Material, casts: boolean) => onStage(geometry(shape), material, casts);
   /** The faces of a shape as a mesh: one drawing of the four corners and their two triangles for every face. */
   const faceMesh = (shape: Shape, casts: boolean, sea = false) => {
     const f = shape.faces!,
-      made = onStage(faceGeometry(shape), sea ? seaFaced : f.aim && f.aimCol ? gliding : faced, casts);
+      lists = faceGeometry(shape);
+    // (the sea's faces know how far from the coast their corners lie: sea_corners.ts)
+    if (sea) lists.setAttribute('coast', new THREE.InstancedBufferAttribute(coastOf(f), 4, true));
+    const made = onStage(lists, sea ? seaFaced : f.aim && f.aimCol ? gliding : faced, casts);
     made.userData.glide = 0;
     made.userData.lift = f.lift ?? 0;
     hitBy(made, (from, along) => faceHit(f, from, along));
@@ -61,10 +70,10 @@ export function createMeshes(
     hitBy(made, (from, along) => faceHit(f, from, along));
     return made;
   };
-  /** The faces on no grid of a shape as a mesh, drawn as the faces on the grid are. */
-  const freeMesh = (shape: Shape, casts: boolean) => {
+  /** The faces on no grid of a shape as a mesh, drawn as the faces on the grid are (`lake`: as water above the sea). */
+  const freeMesh = (shape: Shape, casts: boolean, lake = false) => {
     const f = shape.free!,
-      made = onStage(freeGeometry(shape), freed, casts);
+      made = onStage(freeGeometry(shape), lake ? lakeFreed : freed, casts);
     hitBy(made, (from, along) => freeHit(f, from, along));
     return made;
   };
