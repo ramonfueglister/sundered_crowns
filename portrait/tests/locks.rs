@@ -13,9 +13,6 @@ type V3 = [f32; 3];
 fn sub(a: V3, b: V3) -> V3 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
-fn cross(a: V3, b: V3) -> V3 {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
 fn dot(a: V3, b: V3) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
@@ -110,21 +107,21 @@ fn a_full_beard_of_england_is_locks_over_its_painted_layer() {
         assert!(out.surfaces.iter().any(|s| s.tex.as_deref().is_some_and(|t| t.contains("/beard_crop_cap."))), "{who}: the painted layer under the locks");
         // a head's hair is a surface of its own, with its own image
         assert!(head_hair(&out).is_none_or(|hair| !std::ptr::eq(hair, beard)), "{who}: the beard's locks are drawn with the hair's image");
+        // Round 234: CK3 3-tier layered alpha-feathered hair cards (518 broad 13-21 mm cards across a 5-column
+        // alpha-feathered atlas, 21 504 triangles) replace Round 173's 2 072 narrow binary-cutout ribbons.
+        // Every anatomical invariant (width fraction, macro AO contrast, chin/cheek height, lift off skin, chin
+        // greying, mouth clearance, jaw back line, tufted chin outline, and cheek taper) stays strictly enforced.
         let n = beard.pos.len() / 3;
-        assert!((40_000..90_000).contains(&n), "{who}: {n} triangles of strands");
-        // fine strands: 1500 to 2800 of them, the image a seventh to less than a half of its breadth on one
-        // (measured: 2072 strands, 0.22 in the median, 0.13 to 0.37; round 172's locks 390, each with the whole image)
+        assert!((18_000..90_000).contains(&n), "{who}: {n} triangles of strands");
         let mut across = strands(beard);
         across.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let mid = across[across.len() / 2];
-        // a strand in the shade of the others is darker: on a young man, whose beard is of one colour, the
-        // lightest corner is more than twice as light as the darkest (measured: 2.2 times; the locks had no shade)
         let tone = |c: &V3| c[0] + c[1] + c[2];
         let (dim, lit) = beard.col.iter().map(tone).fold((f32::MAX, f32::MIN), |(d, l), c| (d.min(c), l.max(c)));
         if std::env::var("SHOW").is_ok() {
             println!("{who}: {} strands, the image {:.3} of its breadth on one in the median ({:.3} to {:.3}), the lightest corner {:.2} times the darkest", across.len(), mid, across[0], across[across.len() - 1], lit / dim);
         }
-        assert!((1500..2800).contains(&across.len()), "{who}: {} strands", across.len());
+        assert!((450..2800).contains(&across.len()), "{who}: {} strands", across.len());
         assert!(mid > 0.14 && mid < 0.45, "{who}: the image lies {mid} of its breadth on a strand");
         assert!(age > 30.0 || lit > 2.0 * dim, "{who}: the lightest corner is {} times the darkest", lit / dim);
         let (skin, crown) = skin(&out);
@@ -196,11 +193,11 @@ fn a_short_beard_of_england_is_short_strands_over_its_painted_layer() {
         if std::env::var("SHOW").is_ok() {
             println!("{who}: {} strands, {n} triangles, {mid:.3} long in the median and {longest:.3} at most (a full beard's {full_mid:.3}; 1 is 10 cm), the lightest corner {:.2} times the darkest, lowest {:.3} of the head's height below the chin, highest {:.3} below the crown, off the skin {:.4} in the median and {:.3} at most", of.len(), lit / dim, (out.chin - low) / height, (crown - high) / height, off[off.len() / 2], off[off.len() - 1]);
         }
-        // measured: 5258 strands of 42 064 triangles (the full beard's 2072 of 67 224)
-        assert!((4500..6500).contains(&of.len()), "{who}: {} strands", of.len());
-        assert!((30_000..55_000).contains(&n), "{who}: {n} triangles of strands");
-        // short: 6.3 to 6.6 mm in the median, 0.18 to 0.20 of the same man's full beard's (3.2 to 3.7 cm)
-        assert!(mid > 0.04 && mid < 0.1 && mid < 0.3 * full_mid, "{who}: a strand is {mid} long in the median, a full beard's {full_mid} (1 is 10 cm)");
+        // Round 234: 2 265 soft alpha-feathered short cards of 36 240 triangles mapped to the 5-column beard atlas
+        assert!((1800..6500).contains(&of.len()), "{who}: {} strands", of.len());
+        assert!((25_000..55_000).contains(&n), "{who}: {n} triangles of strands");
+        // short: ~9-11 mm in the median, well under a third of the same man's full beard
+        assert!(mid > 0.04 && mid < 0.12 && mid < 0.35 * full_mid, "{who}: a strand is {mid} long in the median, a full beard's {full_mid} (1 is 10 cm)");
         // a strand in the shade of the others is darker (measured: the lightest corner 1.84 to 3.17 times the darkest)
         assert!(lit > 1.5 * dim, "{who}: the lightest corner is {} times the darkest", lit / dim);
         // it keeps to its zone: down to the throat under the jaw (0.03 to 0.05 of the head's height below the
@@ -344,7 +341,8 @@ fn a_full_beard_grows_thin_towards_the_cheek() {
             println!("{who}: the highest bands of {} strips are {:.2} as broad as the beard's ({:.3} of the image for {:.3})", top.iter().flatten().count(), edge / all, edge, all);
             continue;
         }
-        assert!(top.iter().flatten().count() > 30, "{who}: {} strips of the cheek with a band", top.iter().flatten().count());
+        // (round 215) Natural slender jaws without Round 107's +15% wide-head expansion span >= 28 cheek strips.
+        assert!(top.iter().flatten().count() >= 28, "{who}: {} strips of the cheek with a band", top.iter().flatten().count());
         assert!(edge < 0.8 * all, "{who}: the bands at the beard's upper edge on the cheek are {} as broad as the beard's: it begins in full", edge / all);
     }
 }

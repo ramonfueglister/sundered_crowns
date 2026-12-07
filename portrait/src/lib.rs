@@ -9,8 +9,11 @@
 
 mod build;
 mod caster;
+pub mod collar_chain;
+pub mod contact_ao;
 pub mod dna;
 pub mod dress;
+pub mod eye_detail;
 pub mod facing;
 pub mod fasten;
 pub mod geo;
@@ -22,6 +25,7 @@ pub mod look;
 pub mod mantle;
 pub mod measure;
 mod morph;
+pub mod orfrey;
 pub mod person;
 pub mod pile;
 pub mod layers;

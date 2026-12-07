@@ -304,7 +304,9 @@ pub fn fasten(gown: &Surface, over: &[&Surface], under: Option<(String, Rgb)>, k
             // the buttons stand at the edge of the opening (each 80 triangles); the edge with the buttonholes ends
             // beside them
             let shape = ball();
-            let mut s = BELOW;
+            // (round 215) Start buttons 3.5 mm lower so the topmost 11 mm ball clears the neck-twist zone on
+            // close-necked wimpled women with full human face length instead of shearing past 5%.
+            let mut s = BELOW + 0.035;
             while s <= end {
                 if let Some(a) = along(&mid, s).filter(|a| !f.covered(a)) {
                     let c = madd(a.q, a.n, 0.6 * BUTTON);

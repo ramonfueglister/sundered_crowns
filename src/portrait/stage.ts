@@ -9,14 +9,16 @@
 // where Apoleia took it from. Those are Apoleia's values; a set of dress of the game's own may bring others
 // (profile.ts, profile_1356.ts).
 import {
-  ACESFilmicToneMapping, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace,
-  PCFShadowMap, PerspectiveCamera, RepeatWrapping, Scene, SRGBColorSpace, type Texture, TextureLoader, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, DepthTexture, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, NoColorSpace,
+  PCFShadowMap, PerspectiveCamera, RepeatWrapping, Scene, SRGBColorSpace, type Texture, TextureLoader, UnsignedIntType, Vector2, Vector3, WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
+import { buildPortraitEnvMap } from './envmap';
 import { Finish } from './finish';
 import { surfaceGeometry } from './mesh';
-import { drawOrder, normalMapOf, portraitSkinTone, surfaceKind, surfaceMaterials } from './materials';
+import { drawOrder, LOCK_OPAQUE, normalMapOf, portraitSkinTone, surfaceKind, surfaceMaterials } from './materials';
 import { APOLEIA, profileOf, type StageProfile } from './profile';
+import { SeparableSSS } from './sssss';
 import type { Portrait } from './wire';
 
 /** Width and height of a portrait in the game at scale 1 (Apoleia's 4:5), and of the picture drawn for it. */
@@ -88,7 +90,10 @@ export class PortraitStage {
   private readonly loader = new TextureLoader();
   /** The picture in linear light before it is finished (profile.ts `finish`), and what finishes it. */
   private target: WebGLRenderTarget | null = null;
+  private sssss: SeparableSSS | null = null;
   private finish: Finish | null = null;
+  /** Warm medieval studio PMREM environment map for gold, gems, brocade and wet eyes (non-Apoleia profiles). */
+  private envMap: Texture | null = null;
 
   constructor(private readonly options: StageOptions) {
     const width = options.width ?? 2 * PORTRAIT_SIZE.width, height = options.height ?? 2 * PORTRAIT_SIZE.height;
@@ -169,54 +174,124 @@ export class PortraitStage {
   /** Draws a portrait; the picture is then on the stage's canvas (transparent around the person). */
   async draw(p: Portrait): Promise<void> {
     const profile = profileOf(p.look);
-    const parts = await Promise.all(p.surfaces.map(async s => ({
-      s, map: await this.texture(s.tex, true, profile.anisotropy),
-      normalMap: await this.texture(normalMapOf(s, this.options.images), false, profile.anisotropy),
-    })));
+    const backdropPath = profile.finish?.backdrop
+      ? (p.look.includes('/kaiser')
+          ? 'real/backdrop_royal.webp'
+          : p.look.includes('/decurio') || p.look.includes('/senator')
+            ? 'real/backdrop_court.webp'
+            : 'real/backdrop_village.webp')
+      : '';
+    const [parts, backdropTex] = await Promise.all([
+      Promise.all(p.surfaces.map(async s => ({
+        s, map: await this.texture(s.tex, true, profile.anisotropy),
+        normalMap: await this.texture(normalMapOf(s, this.options.images), false, profile.anisotropy),
+      }))),
+      backdropPath ? this.texture(backdropPath, true, 1) : Promise.resolve(null),
+    ]);
     this.clear();
+    let envMap: Texture | null = null;
+    if (profile.key !== 'apoleia') {
+      if (!this.envMap) this.envMap = buildPortraitEnvMap(this.renderer);
+      envMap = this.envMap;
+    }
     this.light(profile);
     const inner = new Group();
     const tone = portraitSkinTone(p.surfaces);
+    // Deterministic per-person 0..1 seed from portrait geometry (zero wire-protocol change, Apoleia untouched)
+    const rawHash = Math.sin(p.head[0] * 127.1 + p.head[1] * 311.7 + p.top * 74.7 + p.chin * 269.5 + p.tris * 0.0137) * 43758.5453;
+    const personSeed = profile.key === 'apoleia' ? 0 : rawHash - Math.floor(rawHash);
+    const maskPairs: { mesh: Mesh; orig: Mesh['material']; mask: MeshBasicMaterial }[] = [];
     parts.forEach(({ s, map, normalMap }) => {
       // the skin as the smooth surface its triangles stand for (subdivide.ts)
-      const skin = surfaceKind(s) === 'skin' ? profile.skin : null;
+      const kind = surfaceKind(s);
+      const skin = kind === 'skin' ? profile.skin : null;
       const geometry = surfaceGeometry(s, skin ? skin.finer : 0, skin ? skin.fit : 0);
-      for (const material of surfaceMaterials(s, map, normalMap, profile, tone, p.young)) {
+      for (const material of surfaceMaterials(s, map, normalMap, profile, tone, p.young, envMap, personSeed)) {
         const mesh = new Mesh(geometry, material);
         mesh.castShadow = material.colorWrite && !material.transparent;
         // the painted layer of short hairs may be lit without shadows (profile.ts `cap.shadow`)
-        mesh.receiveShadow = !(surfaceKind(s) === 'cap' && profile.cap && !profile.cap.shadow);
-        mesh.renderOrder = drawOrder(s);
+        mesh.receiveShadow = !(kind === 'cap' && profile.cap && !profile.cap.shadow);
+        mesh.renderOrder = (kind === 'rope' || kind === 'plain') && material.transparent ? 2 : drawOrder(s);
+        // Track opaque/alpha-tested meshes for the exact pixel-accurate skin mask pass (Separable SSSSS)
+        if (profile.finish && (kind === 'skin' || (material.colorWrite && !material.transparent))) {
+          const isSkin = kind === 'skin';
+          const maskMat = new MeshBasicMaterial({
+            color: isSkin ? 0xffffff : 0x000000,
+            side: material.side,
+            map: !isSkin && (kind === 'rope' || kind === 'cards') ? map : null,
+            alphaTest: !isSkin && kind === 'rope' ? (material.alphaTest || LOCK_OPAQUE) : !isSkin && kind === 'cards' ? 0.5 : 0,
+            toneMapped: false,
+          });
+          maskPairs.push({ mesh, orig: material, mask: maskMat });
+        }
         inner.add(mesh);
       }
     });
     this.frame(p, inner, profile);
     const fine = profile.finish && this.linear(profile.finish.fine);
     if (!profile.finish || !fine) {
+      for (const m of maskPairs) m.mask.dispose();
       this.renderer.render(this.scene, this.camera);
       return;
     }
-    // a profile that finishes its picture: drawn in linear light, finer than the picture, then brought to the
-    // canvas through the profile's tone curve (finish.ts)
+    // a profile that finishes its picture: drawn in linear light, finer than the picture, then scattered via
+    // 2-pass Separable Screen-Space SSS (sssss.ts) and brought to canvas through finish.ts
     this.renderer.setRenderTarget(fine);
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
+    let colorTex: Texture = fine.texture;
+    if (fine.depthTexture && maskPairs.length > 0) {
+      this.sssss ??= new SeparableSSS();
+      const { mask } = this.sssss.ensure(fine.width, fine.height);
+      const hiddenMeshes: Mesh[] = [];
+      inner.traverse(o => {
+        if (o instanceof Mesh && !maskPairs.some(mp => mp.mesh === o) && o.visible) {
+          o.visible = false;
+          hiddenMeshes.push(o);
+        }
+      });
+      for (const mp of maskPairs) mp.mesh.material = mp.mask;
+      this.renderer.setRenderTarget(mask);
+      this.renderer.setClearColor(0x000000, 1);
+      this.renderer.clear();
+      this.renderer.render(this.scene, this.camera);
+      for (const mp of maskPairs) {
+        mp.mesh.material = mp.orig;
+        mp.mask.dispose();
+      }
+      for (const h of hiddenMeshes) h.visible = true;
+      colorTex = this.sssss.run(
+        this.renderer, fine.texture, fine.depthTexture, mask.texture,
+        fine.width, fine.height, this.camera.near, this.camera.far, FOV,
+      );
+    } else {
+      for (const mp of maskPairs) mp.mask.dispose();
+    }
     this.renderer.setRenderTarget(null);
     this.finish ??= new Finish();
-    this.finish.draw(this.renderer, fine.texture, profile.finish, profile.exposure);
+    const depth = fine.depthTexture ? {
+      tex: fine.depthTexture,
+      width: fine.width,
+      height: fine.height,
+      near: this.camera.near,
+      far: this.camera.far,
+      fovDeg: FOV,
+    } : undefined;
+    this.finish.draw(this.renderer, colorTex, profile.finish, profile.exposure, depth, backdropTex);
   }
 
   /** The target a finished picture is first drawn to: `fine` times the picture's size a side, in half floats (light
-   *  above white is kept), with four samples a pixel. Null where the graphics card cannot draw to such a target:
-   *  the picture is then drawn straight to the canvas. */
+   *  above white is kept) with a full-resolution depth texture for screen-space contact AO and 4-tap supersampling. */
   private linear(fine: number): WebGLRenderTarget | null {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
     const size = this.renderer.getSize(new Vector2()), w = Math.round(size.x * fine), h = Math.round(size.y * fine);
     if (!this.target || this.target.width !== w || this.target.height !== h) {
+      this.target?.depthTexture?.dispose();
       this.target?.dispose();
-      this.target = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true });
+      const depthTexture = new DepthTexture(w, h, UnsignedIntType);
+      this.target = new WebGLRenderTarget(w, h, { type: HalfFloatType, samples: 0, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true, depthTexture });
     }
     return this.target;
   }
@@ -277,7 +352,9 @@ export class PortraitStage {
     this.clear();
     for (const t of this.textures.values()) void t.then(tex => tex?.dispose());
     this.target?.dispose();
+    this.sssss?.dispose();
     this.finish?.dispose();
+    this.envMap?.dispose();
     this.renderer.dispose();
   }
 }

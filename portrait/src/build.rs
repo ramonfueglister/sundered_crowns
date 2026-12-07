@@ -940,7 +940,8 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
             (Some(d), Some(_)) => crate::real::column(&format!("{d}/skin_ao.txt"), 1.0),
             _ => Vec::new(),
         };
-        for k in ["leye", "reye"] {
+        let mut eye_balls: [(V3, f32); 2] = [([0.0; 3], 0.15); 2];
+        for (ei, k) in ["leye", "reye"].into_iter().enumerate() {
             let idx = &h.parts[k][0];
             let mut c = [0f32; 3];
             for &v in idx {
@@ -949,12 +950,31 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
             c = mul(c, 1.0 / idx.len() as f32);
             let ball = idx.iter().map(|&v| len(sub(x.pp[v as usize], c))).sum::<f32>() / idx.len() as f32;
             let mut seen = vec![false; h.n];
+            let mut dx = 0.0f32;
+            let dz = garb.map_or(0.012, |d| d.eye_forward);
+            if garb.is_some() {
+                // (round 220) Center each eyeball horizontally inside its own morphed palpebral fissure (inner/outer
+                // canthus) with anatomic tear-duct + outer-canthus-recess compensation so MakeHuman's eye morphs never
+                // leave pupils cross-eyed or wall-eyed, while preserving exact Z socket fit and lid shading.
+                let temporal = if ei == 0 { 1.0f32 } else { -1.0f32 };
+                let (inner, outer) = (x.pp[crate::morph::EYE_CORNERS[ei][0]], x.pp[crate::morph::EYE_CORNERS[ei][1]]);
+                let mid_x = 0.5 * (inner[0] + outer[0]);
+                let recess = (inner[2] - outer[2]).max(0.0);
+                let target_x = mid_x + temporal * (0.0055 + 0.075 * recess);
+                dx = (target_x - c[0]).clamp(-0.021, 0.021);
+            }
             for &v in idx {
                 if !seen[v as usize] {
                     seen[v as usize] = true;
-                    x.pp[v as usize][2] += garb.map_or(0.012, |d| d.eye_forward);
+                    x.pp[v as usize][0] += dx;
+                    x.pp[v as usize][2] += dz;
                 }
             }
+            if garb.is_some() {
+                c[0] += dx;
+                c[2] += dz;
+            }
+            eye_balls[ei] = (c, ball);
             if eye_tex.is_some() {
                 let cell = ((p.u(EYE) * 15.0).round() as usize).min(15);
                 let (cx, cy) = ((cell % 4) as f32, (cell / 4) as f32);
@@ -1015,6 +1035,9 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
         }
         se.tex = eye_tex;
         out.push(se);
+        if garb.is_some() && real.is_some() {
+            out.extend(crate::eye_detail::build_eye_details(&x.pp, eye_balls, skin));
+        }
     }
     let kid = p.age < 13.0;
     // under a hat or cap the hair of the crown stays inside it; what grows
@@ -1078,10 +1101,29 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
         if let Some(d) = garb.filter(|d| !d.crown.is_empty()) {
             out.extend(crown(dir, d.crown, d, &x.pp, &h.base));
         }
-        // (round 132) a man's coif: a close cap of linen over the hair and the ears with its strings under the
-        // chin, bound and carried as the fillet is
+        // (round 132, refined rounds 200, 221 & 224) a man's coif: a close cap of linen over the hair and the ears with
+        // its strings under the chin; when worn with a full or short beard, tuck the entire chin string cleanly inside
+        // the beard volume so no white/grey band ever slices across the dark beard (keeping knot Y & Z in `coif.rs` range)
         if let Some(d) = garb.filter(|_| coifed) {
-            if let Some(sf) = mh_rope(dir, d.coif, d.fillet, &x.pp, &h.base, &|_| hex(d.linen)) {
+            if let Some(mut sf) = mh_rope(dir, d.coif, d.fillet, &x.pp, &h.base, &|_| hex(d.linen)) {
+                if matches!(beard, Beard::Full | Beard::Short) && sf.pos.len() > 6048 * 3 {
+                    let (cx, cz, cheek_y) = (fit[0][1], fit[2][0], ym(7.16));
+                    for i in 6048 * 3..sf.pos.len() {
+                        let p = sf.pos[i];
+                        if p[1] < cheek_y {
+                            let dx = p[0] - cx;
+                            let dz = p[2] - cz;
+                            let side = (dx.abs() / 0.34).clamp(0.0, 1.0);
+                            let down = ((cheek_y - p[1]) / 0.22).clamp(0.0, 1.0);
+                            sf.pos[i][0] -= dx * 0.26 * down * side;
+                            sf.pos[i][2] -= dz * (0.20 * down * side + 0.16 * down * (1.0 - side));
+                            let shade = 1.0 - 0.90 * down;
+                            for c in 0..3 {
+                                sf.col[i][c] *= shade;
+                            }
+                        }
+                    }
+                }
                 out.push(sf);
             }
         }
@@ -2144,6 +2186,26 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
     if pose.is_none() {
         stand.tip -= head[1];
     }
+    // (round 221, moved pre-pose round 232) Sink beard locks cleanly under hoods and coif flaps in the rigid
+    // head frame BEFORE `pose::pose` turns the shoulders/lower hood cape, so beard locks stay 100% rigid on
+    // the jaw regardless of shoulder pose (`tests/pose.rs::a_beards_locks_stay_on_the_jaw`).
+    if let Some(d) = garb {
+        let has_coif = d.coif_of(fem, p.age, p.seed);
+        for idx in 0..merged.len() {
+            if !merged[idx].tex.as_deref().is_some_and(|t| !d.beard_lock_image.is_empty() && t.contains(d.beard_lock_image)) {
+                continue;
+            }
+            let mut strand = std::mem::replace(&mut merged[idx], Surface::new(mat(0.0)));
+            for s in merged.iter().filter(|s| {
+                s.tex.as_deref().is_some_and(|t| {
+                    (!d.hood_up.is_empty() && t.contains(d.hood_up)) || (has_coif && !d.fillet.is_empty() && t.contains(d.fillet))
+                })
+            }) {
+                crate::layers::sink(&mut strand, s, f32::MAX, crate::layers::UNDER, crate::layers::THROUGH);
+            }
+            merged[idx] = strand;
+        }
+    }
     let mut neck = [0.0; 3];
     if garb.is_some() || range != [0.0; 3] {
         let (mut lo, mut hi) = ([f32::MAX; 2], [f32::MIN; 2]);
@@ -2168,7 +2230,13 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
     if let Some(d) = garb {
         let ears: V3 = std::array::from_fn(|k| (x.pp[crate::measure::TRAGION.0][k] + x.pp[crate::measure::TRAGION.1][k]) / 2.0);
         for s in merged.iter_mut().filter(|s| s.tex.as_deref().is_some_and(|t| [d.veil, d.veil_back].iter().any(|n| !n.is_empty() && t.contains(n)))) {
-            crate::hang::hang(s, ears, lean, head[1]);
+            crate::hang::hang_posed(s, ears, lean, head[1], stand.turn);
+        }
+        // (round 240) Secondary gravity-drape shoulder folds on medieval wool hood capes (below neck collar only)
+        if !d.hood_up.is_empty() {
+            for s in merged.iter_mut().filter(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.hood_up))) {
+                crate::hang::drape_cape(s, neck[1], [neck[0], neck[2]], p.seed, stand.turn, head[1]);
+            }
         }
     }
     // (round 137) What of the gown still stands through the cloth over it is set under that cloth (layers.rs
@@ -2193,23 +2261,35 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
             }
             merged[g] = gown;
         }
-        // (round 140) and the hair under a veil or a hood on the head: its bundles are bound to the skull as the
-        // cloth is, each for itself, and over the ears a strand of them stood through a hood, a finger long
-        if let Some(b) = merged.iter().position(|s| !d.body_image.is_empty() && s.tex.as_deref().is_some_and(|t| t.contains(d.body_image))) {
-            let mut hair = std::mem::replace(&mut merged[b], Surface::new(mat(0.0)));
-            for s in merged.iter().filter(|s| s.tex.as_deref().is_some_and(|t| [d.veil, d.veil_back, d.hood_up].iter().any(|n| !n.is_empty() && t.contains(n)))) {
-                crate::layers::sink(&mut hair, s, f32::MAX, crate::layers::UNDER, crate::layers::THROUGH);
+        // (round 140, refined round 200) hair bundles & plaits under a veil or hood: sink cleanly under the cloth
+        // after posing so zero hair strands poke through hoods or veils.
+        for idx in 0..merged.len() {
+            let is_hair = merged[idx].tex.as_deref().is_some_and(|t| (!d.body_image.is_empty() && t.contains(d.body_image)) || t.contains("_rope."));
+            if !is_hair {
+                continue;
             }
-            merged[b] = hair;
+            let mut strand = std::mem::replace(&mut merged[idx], Surface::new(mat(0.0)));
+            for s in merged.iter().filter(|s| {
+                s.tex.as_deref().is_some_and(|t| [d.veil, d.veil_back, d.hood_up].iter().any(|n| !n.is_empty() && t.contains(n)))
+            }) {
+                crate::layers::sink(&mut strand, s, f32::MAX, crate::layers::UNDER, crate::layers::THROUGH);
+            }
+            merged[idx] = strand;
         }
     }
     // (round 161) and the hood that hangs behind the neck, over all of it
     merged.extend(behind);
     // the bust leaning back, where the dress asks for it
+    let mut neck_lean_z = neck[2];
+    let mut chin_lean_y = y0;
     if lean != 0.0 {
-        lean_back(&mut merged, (y0 + y1) / 2.0, hz / hn.max(1) as f32, lean);
+        let (cy, cz) = ((y0 + y1) / 2.0, hz / hn.max(1) as f32);
+        lean_back(&mut merged, cy, cz, lean);
         // (the neck's foot leans with the rest)
-        neck[1] = (y0 + y1) / 2.0 + (neck[1] - (y0 + y1) / 2.0) * lean.cos() + (neck[2] - hz / hn.max(1) as f32) * lean.sin();
+        let (ny, nz) = (neck[1], neck[2]);
+        neck[1] = cy + (ny - cy) * lean.cos() + (nz - cz) * lean.sin();
+        neck_lean_z = cz + (nz - cz) * lean.cos() - (ny - cy) * lean.sin();
+        chin_lean_y = cy + (y0 - cy) * lean.cos() + (nz - cz) * lean.sin();
     }
     // the picture's foot (0.86 of its height below the top) stays above where the skin's data ends, on a stage
     // that stands as the builder frames it (a stage that shows more of the figure, as England's bust since round
@@ -2222,7 +2302,7 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
     if let Some(d) = garb.filter(|d| !d.mantle.is_empty()) {
         if let (Some(m), Some(dir)) = (merged.iter().position(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.mantle))), crate::real::folder()) {
             let mut sheet = std::mem::replace(&mut merged[m], Surface::new(mat(0.0)));
-            let under: Vec<&Surface> = merged.iter().filter(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.gown) || d.under.iter().any(|n| !n.is_empty() && t.contains(n)))).collect();
+            let under: Vec<&Surface> = merged.iter().filter(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.gown) || t.contains("_rope.") || d.under.iter().any(|n| !n.is_empty() && t.contains(n)))).collect();
             let dye = d.mantle_dyes.map(|c| linear(hex(c)));
             let facing = crate::mantle::Facing { image: crate::real::image(&dir, d.mantle_fur), cloth: linear(hex(d.mantle_cloth)), fur: dye[0], gold: dye[1], stone: dye[2], cord: dye[3] };
             let made = crate::mantle::face(&mut sheet, &under, &facing);
@@ -2230,12 +2310,135 @@ pub fn build_posed(h: &Head, p: &Look, lod: usize, pose: Option<[f32; 3]>) -> Po
             merged.extend(made);
         }
     }
-    // (round 148) a hood's facing of fur, laid on the hood as it is drawn (facing.rs)
+    // (round 148, upgraded round 231) a hood's facing of fur laid on the hood as it is drawn (facing.rs),
+    // plus soft alpha-feathered miniver fur bristle cards (`fur_fringe_white`) breaking the tube silhouette
     if let (Some(d), Some(dir)) = (garb.filter(|d| !d.hood_fur.is_empty()), crate::real::folder()) {
         let hood = merged.iter().find(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.hood_up) || t.contains(d.hood_back)));
-        if let Some(fur) = hood.and_then(|h| crate::facing::face(h, &crate::real::image(&dir, d.hood_fur), linear(hex(d.hood_fur_dye)))) {
-            merged.push(fur);
+        if let Some(h) = hood {
+            let fur_col = linear(hex(d.hood_fur_dye));
+            let fur = crate::facing::face(h, &crate::real::image(&dir, d.hood_fur), fur_col);
+            let fringe_img = crate::real::image(&dir, "fur_fringe_white");
+            let fringe = crate::real::has(&fringe_img).then(|| crate::facing::fringe(h, &fringe_img, fur_col)).flatten();
+            if let Some(f) = fur {
+                merged.push(f);
+            }
+            if let Some(fr) = fringe {
+                merged.push(fr);
+            }
         }
+    }
+    // (round 196, refined round 198) embroidered metallic-gold orfrey neckline border on Court and Royal silk gowns
+    // (orfrey.rs), omitted under a wimple or hood (which covers the neckline) and clipped cleanly under mantles/veils
+    if let (Some(d), Some(dir)) = (garb.filter(|d| !d.gown_image.is_empty()), crate::real::folder()) {
+        let orfrey_img = crate::real::image(&dir, "cloth_orfrey_figured");
+        let covered_neck = merged.iter().any(|s| {
+            s.tex.as_deref().is_some_and(|t| {
+                (!d.wimple.is_empty() && t.contains(d.wimple))
+                    || (!d.hood_up.is_empty() && t.contains(d.hood_up))
+                    || (!d.hood_back.is_empty() && t.contains(d.hood_back))
+            })
+        });
+        if !covered_neck && crate::real::has(&orfrey_img) {
+            if let Some(gown) = merged.iter().find(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.gown))) {
+                let over: Vec<&Surface> = merged
+                    .iter()
+                    .filter(|s| {
+                        s.tex.as_deref().is_some_and(|t| {
+                            d.over_gown().iter().any(|n| !n.is_empty() && t.contains(n))
+                                || (!d.mantle.is_empty() && (t.contains(d.mantle) || t.contains(d.mantle_fur)))
+                                || (!d.hood_fur.is_empty() && t.contains(d.hood_fur))
+                        })
+                    })
+                    .collect();
+                let n = gown.col.len().max(1) as f32;
+                let dye = gown.col.iter().fold([0f32; 3], |a, c| [a[0] + c[0] / n, a[1] + c[1] / n, a[2] + c[2] / n]);
+                if let Some(band) = crate::orfrey::trim(gown, &over, &orfrey_img, dye) {
+                    merged.push(band);
+                }
+            }
+        }
+    }
+    // (round 212) 14th-century chased 24K gold Livery Collar / Amtskette with central faceted gemstone medallion
+    // on crowned monarchs (age >= 15) and ~45% of uncovered court nobility (age >= 17).
+    if let (Some(d), Some(dir)) = (garb.filter(|d| !d.crown_gold.is_empty()), crate::real::folder()) {
+        let royal = !d.mantle.is_empty();
+        let wears_collar = if royal { p.age >= 15.0 } else { p.age >= 17.0 && ((p.seed / 7) % 11) < 5 };
+        let covered_neck = merged.iter().any(|s| {
+            s.tex.as_deref().is_some_and(|t| {
+                (!d.wimple.is_empty() && t.contains(d.wimple))
+                    || (!d.hood_up.is_empty() && t.contains(d.hood_up))
+                    || (!d.hood_back.is_empty() && t.contains(d.hood_back))
+            })
+        });
+        let gold_img = crate::real::image(&dir, "jewel_collar");
+        let gem_img = crate::real::image(&dir, "jewel_gem");
+        if wears_collar && !covered_neck && crate::real::has(&gold_img) && crate::real::has(&gem_img) {
+            let support: Vec<&Surface> = merged
+                .iter()
+                .filter(|s| {
+                    s.tex.as_deref().is_some_and(|t| {
+                        t.contains("/skin_")
+                            || t.contains(d.gown)
+                            || d.under.iter().any(|n| !n.is_empty() && t.contains(n))
+                            || (!d.under_image.is_empty() && t.contains(d.under_image))
+                    }) || (s.tex.is_none() && s.mat.metal == 0.0 && s.mat.rough > 0.5 && s.mat.rough < 0.7)
+                })
+                .collect();
+            let over: Vec<&Surface> = merged
+                .iter()
+                .filter(|s| {
+                    s.tex.as_deref().is_some_and(|t| {
+                        d.over_gown().iter().any(|n| !n.is_empty() && t.contains(n))
+                            || (!d.mantle.is_empty() && (t.contains(d.mantle) || t.contains(d.mantle_fur)))
+                            || (!d.hood_fur.is_empty() && t.contains(d.hood_fur))
+                            || t.contains("_locks.")
+                            || t.contains("_rope.")
+                    })
+                })
+                .collect();
+            let gown_surf = merged.iter().find(|s| s.tex.as_deref().is_some_and(|t| t.contains(d.gown)));
+            let gown_col = gown_surf
+                .map(|g| {
+                    let n = g.col.len().max(1) as f32;
+                    g.col.iter().fold([0f32; 3], |a, c| [a[0] + c[0] / n, a[1] + c[1] / n, a[2] + c[2] / n])
+                })
+                .unwrap_or([0.2, 0.2, 0.2]);
+            let cord_y = if royal {
+                merged
+                    .iter()
+                    .find(|s| s.tex.is_none() && s.mat.metal == 0.0 && s.mat.rough > 0.5 && s.mat.rough < 0.7 && !s.pos.is_empty())
+                    .map(|c| c.pos.iter().fold([f32::MAX, f32::MIN], |[lo, hi], q| [lo.min(q[1]), hi.max(q[1])]))
+            } else {
+                None
+            };
+            let gold_col = linear(hex(d.crown_gold));
+            if let Some([g_surf, j_surf]) = crate::collar_chain::drape(
+                &support,
+                gown_surf,
+                &over,
+                [neck[0], neck[1], neck_lean_z],
+                chin_lean_y,
+                stand.turn,
+                lean,
+                cord_y,
+                fem,
+                royal,
+                p.seed,
+                gold_col,
+                gown_col,
+                &gold_img,
+                &gem_img,
+            ) {
+                merged.push(g_surf);
+                if !j_surf.pos.is_empty() {
+                    merged.push(j_surf);
+                }
+            }
+        }
+    }
+    // (round 222) Soft SSS-tinted contact shadows under crowns, circlets, coifs, veils, hoods, and necklaces
+    if let Some(d) = garb {
+        crate::contact_ao::apply(&mut merged, d, chin_lean_y);
     }
     let tris = merged.iter().map(|s| s.tris()).sum();
     Portrait { surfaces: merged, top, chin: y0, cx: hx / hn.max(1) as f32, cz: hz / hn.max(1) as f32, fill, young, head, neck: [neck[0], neck[1]], tris, targets }

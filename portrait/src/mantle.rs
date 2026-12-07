@@ -20,8 +20,8 @@ pub const BROOCH_IN: f32 = 0.03;
 pub const STONE: f32 = 0.065;
 /// The cord: how thick, how far over the gown it runs, and how far it hangs between the brooches. PLACEHOLDER.
 pub const CORD: f32 = 0.028;
-pub const CORD_OFF: f32 = 0.03;
-pub const CORD_SAG: f32 = 0.04;
+pub const CORD_OFF: f32 = 0.032;
+pub const CORD_SAG: f32 = 0.13;
 
 /// What `face` draws with.
 pub struct Facing {
@@ -99,7 +99,8 @@ pub fn face(sheet: &mut Surface, under: &[&Surface], f: &Facing) -> Vec<Surface>
         for q in &s.pos {
             let d = sub(*q, a);
             let t = dot(d, way) / (span * span).max(1e-9);
-            if t <= 0.04 || t >= 0.96 || dot(d, down).abs() > 0.1 {
+            let sag = CORD_SAG * 4.0 * t * (1.0 - t);
+            if t <= 0.04 || t >= 0.96 || (dot(d, down) - sag).abs() > 0.12 {
                 continue;
             }
             let k = (t * N as f32).round() as usize;

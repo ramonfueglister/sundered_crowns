@@ -574,15 +574,12 @@ fn morph_as(h: &Head, p: &Look, mouth_at: Option<f32>, seam_shut: Option<f32>, s
     // (only the person's own genes go through the face space; a child's
     // face keeps its single targets, KID)
     let modules = crate::real::folder().is_some();
+    let is_1356 = p.dress.set().is_some();
     if modules {
-        let gain = settings::FACE_GAIN;
-        // outliers softened: c·tanh(x/c) leaves a gene one spread from the
-        // middle nearly as it is (-9 %) and pulls the far ends in (2 spreads
-        // -27 %, 3 spreads -43 %) (Ramon 31.10. "etwas zurücknehmen"; c PLACEHOLDER): `Look::shown`
-        // the genes' parts summed per target first (several genes pull on the
-        // same target), then each sum softened above `lim`: MakeHuman's
-        // targets are made for 0..1, far past that they turn into caricature
-        // (lim·tanh(v/lim), lim 1 PLACEHOLDER: 0.3 -3 %, 0.85 -19 %, 1.4 -> 0.89)
+        // (round 215) On 1356 portraits (Apoleia stays at 1.6 for golden parity), keep full realistic mid-range
+        // diversity (1.54) paired with target-specific soft saturation caps (`eff_lim`) so normal faces match real
+        // anthropometric spread while 2-3 SD MakeHuman caricature tails smoothly saturate.
+        let gain = if is_1356 { 1.54 } else { settings::FACE_GAIN };
         let lim = settings::FACE_LIM;
         let mut sums: Vec<(&str, &str, &str, f32)> = Vec::new();
         // (round 112) Apoleia's genes of the face with their own loads, and every gene with the targets a dress
@@ -605,7 +602,33 @@ fn morph_as(h: &Head, p: &Look, mouth_at: Option<f32>, seam_shut: Option<f32>, s
             }
         }
         for (n, lo, hi, v) in sums {
-            let v = if lim > 0.0 { lim * (v / lim).tanh() } else { v };
+            // (round 215) Target-aware soft saturation on 1356 portraits (never Apoleia): curbs MakeHuman's extreme
+            // hollow-cheek (`head-diamond`, `cheek/`), oversized lip, and distorted eye/nose caricature tails while
+            // preserving natural human diversity.
+            let eff_lim = if lim > 0.0 && is_1356 {
+                if n == "head/head-diamond" {
+                    0.62
+                } else if n == "head/head-triangular" || n == "head/head-invertedtriangular" {
+                    0.70
+                } else if n.starts_with("cheek/") {
+                    0.70
+                } else if n.starts_with("eyes/") {
+                    0.74
+                } else if n.starts_with("eyebrows/") {
+                    0.78
+                } else if n.starts_with("mouth/mouth-upperlip-height") || n.starts_with("mouth/mouth-lowerlip-height") {
+                    0.92
+                } else if n.starts_with("nose/") {
+                    0.92
+                } else if n == "head/head-square" || n.starts_with("chin/") {
+                    lim
+                } else {
+                    0.94
+                }
+            } else {
+                lim
+            };
+            let v = if eff_lim > 0.0 { eff_lim * (v / eff_lim).tanh() } else { v };
             if n.is_empty() {
                 add(if v < 0.0 { "head/head-oval" } else { "head/head-square" }, v.abs() * 0.8);
             } else if lo.is_empty() {
@@ -679,16 +702,21 @@ fn morph_as(h: &Head, p: &Look, mouth_at: Option<f32>, seam_shut: Option<f32>, s
     // 38, full at 80; weights PLACEHOLDER
     let sag = c01((yrs - 38.0) / 42.0);
     if sag > 0.0 && crate::real::folder().is_some() {
+        let (bag, bag_h, eye_h, chk_v, chk_d, brow_d, m_dn, n_dbl) = if is_1356 {
+            (0.48, 0.30, 0.25, 0.25, 0.30, 0.22, 0.18, 0.38)
+        } else {
+            (0.7, 0.35, 0.3, 0.45, 0.45, 0.25, 0.3, 0.6)
+        };
         for sd in ["l", "r"] {
-            add(&format!("eyes/{sd}-eye-bag-incr"), sag * 0.7);
-            add(&format!("eyes/{sd}-eye-bag-height-incr"), sag * 0.35);
-            add(&format!("eyes/{sd}-eye-height1-decr"), sag * 0.3);
-            add(&format!("cheek/{sd}-cheek-volume-decr"), sag * 0.45);
-            add(&format!("cheek/{sd}-cheek-trans-down"), sag * 0.45);
+            add(&format!("eyes/{sd}-eye-bag-incr"), sag * bag);
+            add(&format!("eyes/{sd}-eye-bag-height-incr"), sag * bag_h);
+            add(&format!("eyes/{sd}-eye-height1-decr"), sag * eye_h);
+            add(&format!("cheek/{sd}-cheek-volume-decr"), sag * chk_v);
+            add(&format!("cheek/{sd}-cheek-trans-down"), sag * chk_d);
         }
-        add("eyebrows/eyebrows-trans-down", sag * 0.25);
-        add("mouth/mouth-angles-down", sag * 0.3);
-        add("neck/neck-double-incr", sag * 0.6);
+        add("eyebrows/eyebrows-trans-down", sag * brow_d);
+        add("mouth/mouth-angles-down", sag * m_dn);
+        add("neck/neck-double-incr", sag * n_dbl);
     }
     let mood: &[(&str, f32)] = match p.mood {
         // a gentle closed-mouth smile: the corners up and a little apart,
@@ -734,6 +762,32 @@ fn morph_as(h: &Head, p: &Look, mouth_at: Option<f32>, seam_shut: Option<f32>, s
     let strength = p.dress.set().map_or(1.7, |d| d.mood);
     for &(n, w) in mood {
         add(n, w * strength);
+    }
+    // (round 209) Subtle CK3-style resting personality micro-expression for neutral teen/grown portraits (gated by
+    // `style_of` so children <= 11 keep exact measured heads and eyes); zero-centered across archetypes so survey
+    // means and closed-lip invariants hold.
+    if drawn && p.mood == Mood::Neutral {
+        if let Some(d) = p.dress.set() {
+            let g = d.style_of(p.female, p.age) * 0.65;
+            if g > 0.0 {
+                let kind = (hash(p.seed, 2091, 13) * 5.0).floor() as u32;
+                let micro: &[(&str, f32)] = match kind {
+                    // 0: Warm & composed (subtle closed-mouth smile + lifted cheeks)
+                    0 => &[("mouth/mouth-angles-up", 0.24), ("mouth/mouth-scale-horiz-incr", 0.06), ("cheek/l-cheek-trans-up", 0.16), ("cheek/r-cheek-trans-up", 0.16), ("eyebrows/eyebrows-angle-up", 0.06)],
+                    // 1: Regal & stern (focused brows, firm mouth)
+                    1 => &[("eyebrows/eyebrows-trans-down", 0.16), ("eyebrows/eyebrows-angle-down", 0.26), ("mouth/mouth-angles-down", 0.12), ("mouth/mouth-scale-vert-decr", 0.10)],
+                    // 2: Wry & knowing (subtle smile warmth + gentle symmetric eye focus — avoids asymmetric droop)
+                    2 => &[("mouth/mouth-angles-up", 0.16), ("cheek/l-cheek-trans-up", 0.12), ("cheek/r-cheek-trans-up", 0.08), ("eyebrows/eyebrows-angle-up", 0.10), ("eyes/l-eye-height1-decr", 0.04), ("eyes/r-eye-height1-decr", 0.04)],
+                    // 3: Pensive & watchful
+                    3 => &[("eyebrows/eyebrows-angle-down", 0.14), ("eyebrows/eyebrows-trans-up", 0.10), ("mouth/mouth-angles-down", 0.10)],
+                    // 4: Calm & dignified
+                    _ => &[("mouth/mouth-angles-up", 0.10), ("cheek/l-cheek-trans-up", 0.08), ("cheek/r-cheek-trans-up", 0.08)],
+                };
+                for &(n, w) in micro {
+                    add(n, w * g);
+                }
+            }
+        }
     }
     // life: hunger hollows cheeks and temples, illness gives eye bags
     let l = p.life;

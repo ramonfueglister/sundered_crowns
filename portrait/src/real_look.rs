@@ -647,7 +647,7 @@ const CLOTH_NECK_Y: f32 = 5.9;
 /// base, which has a bust: a dark patch between two breasts, on a man and a child as well. And the measure takes a
 /// broad shallow dip for a fold of its depth: 3 mm under the evened shape is 27 % darker, whether the dip is 1 cm
 /// broad or 8, and the calmed gown's chest was stained with them (tests/bust.rs). A hem's roll has no shade.
-fn fold_shade(tris: &[([usize; 3], [[f32; 2]; 3])], vs: &[V3], vn: &[V3]) -> Vec<f32> {
+fn fold_shade(tris: &[([usize; 3], [[f32; 2]; 3])], vs: &[V3], vn: &[V3], flat: f32) -> Vec<f32> {
     let nv = vs.len();
     let mut nbr: Vec<Vec<u32>> = vec![Vec::new(); nv];
     for (t, _) in tris {
@@ -681,7 +681,7 @@ fn fold_shade(tris: &[([usize; 3], [[f32; 2]; 3])], vs: &[V3], vn: &[V3]) -> Vec
     for _ in 0..2 {
         deep = (0..nv).map(|i| if nbr[i].is_empty() { deep[i] } else { 0.5 * deep[i] + 0.5 * nbr[i].iter().map(|&j| deep[j as usize]).sum::<f32>() / nbr[i].len() as f32 }).collect();
     }
-    let mut shade: Vec<f32> = deep.iter().map(|d| (1.0 + FOLD_SHADE * (d.abs() - FOLD_FLAT).max(0.0) * d.signum()).clamp(0.5, 1.1)).collect();
+    let mut shade: Vec<f32> = deep.iter().map(|d| (1.0 + FOLD_SHADE * (d.abs() - flat).max(0.0) * d.signum()).clamp(0.5, 1.1)).collect();
     for (t, _) in tris.iter().filter(|(_, uv)| uv.iter().all(|c| c[1].abs() <= 0.05)) {
         for &i in t {
             shade[i] = 1.0;
@@ -767,9 +767,13 @@ pub(crate) fn mh_cloth_as(dir: &str, name: &str, image: &str, pp: &[V3], base: &
     s.tex = Some(if image.is_empty() || crate::real::has(&own) { own } else { crate::real::image(dir, image) });
     // shade in the folds per vertex (name_ao.txt), if there is one
     let ao: Vec<f32> = crate::real::column(&format!("{dir}/{name}_ao.txt"), 1.0);
-    // (round 143) a calmed garment's is read off the garment as it lies on this body; the file's is of the garment
-    // as it was draped, on a body with a bust, and says only that the garment has a shade
-    let ao = if ao.is_empty() || !matches!(layer, Layer::Gown | Layer::Bare | Layer::Over) { ao } else { fold_shade(&tris, &vs, &vn) };
+    // (round 143, refined round 218) calmed garment fold AO: gowns keep FOLD_FLAT (3 mm) to stay stain-free on
+    // smooth chests, while over-garments (veils, hoods, wimples) read shallower drapery creases down to 1.5 mm
+    let ao = if ao.is_empty() || !matches!(layer, Layer::Gown | Layer::Bare | Layer::Over) {
+        ao
+    } else {
+        fold_shade(&tris, &vs, &vn, if layer == Layer::Over { 0.015 } else { FOLD_FLAT })
+    };
     // a corner: position, uv, normal, cell coordinates, fold shade
     type Cn = (V3, [f32; 2], V3, [f32; 2], f32);
     let lerp_cn = |a: &Cn, b: &Cn, t: f32| -> Cn {
@@ -943,7 +947,26 @@ pub(crate) fn mh_rope(dir: &str, name: &str, image: &str, pp: &[V3], base: &[V3]
         std::mem::swap(&mut way, &mut next);
     }
     let vs: Vec<V3> = laid.iter().zip(&one).map(|(&l, &i)| add(l, way[i])).collect();
-    let nn = vnormals(&vs, &idx);
+    let mut nn = vnormals(&vs, &idx);
+    // (round 234) CK3 macro-volume normal transfer on layered beard hair cards: blend 46% per-card geometric normal
+    // with 54% smooth outward jaw/chin volume normal so light glides cleanly across the sculpted beard mass instead
+    // of shattering into high-frequency cork/gravel noise across individual card edges.
+    if name.starts_with("beard_") && name.ends_with("_locks") && !vs.is_empty() {
+        let (mut x0, mut x1, mut y1, mut z0, mut z1) = (f32::MAX, f32::MIN, f32::MIN, f32::MAX, f32::MIN);
+        for v in &vs {
+            x0 = x0.min(v[0]);
+            x1 = x1.max(v[0]);
+            y1 = y1.max(v[1]);
+            z0 = z0.min(v[2]);
+            z1 = z1.max(v[2]);
+        }
+        let (cx, cy, cz) = (0.5 * (x0 + x1), y1 - 0.10, z0 + 0.18 * (z1 - z0));
+        for (v, n) in vs.iter().zip(nn.iter_mut()) {
+            let vn = norm([v[0] - cx, (v[1] - cy) * 0.45, (v[2] - cz).max(0.05)]);
+            let oriented = if dot(*n, vn) < 0.0 { mul(*n, -1.0) } else { *n };
+            *n = norm(add(mul(oriented, 0.46), mul(vn, 0.54)));
+        }
+    }
     // a closed surface (every edge between two triangles: a plait's strands) is seen from outside only; one that
     // is not (the arched bands of a head's locks) from both sides. A triangle with two corners at one place (at
     // a strand's point) is no triangle and has no edges

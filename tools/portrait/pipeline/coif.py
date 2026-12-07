@@ -30,8 +30,8 @@ from hairlib import Head, bind_points, write_bound, dirs, unit
 base, out, name = sys.argv[1:4]
 hairs = sys.argv[4] if len(sys.argv) > 4 else ''
 _e = lambda k, d: [float(t) for t in os.environ.get(k, d).split(',')]
-F, S, B, T1, T2, T3, T4 = _e('COIF_EDGE', '6,-45,-38,45,72,105,150')
-(GAP, GAP_EDGE), HEM, TILE = _e('COIF_GAP', '0.04,0.055'), _e('COIF_HEM', '0.05')[0], _e('COIF_TILE', '1.5')[0]
+F, S, B, T1, T2, T3, T4 = _e('COIF_EDGE', '6,-45,-38,30,78,106,150')
+(GAP, GAP_EDGE), HEM, TILE = _e('COIF_GAP', '0.036,0.048'), _e('COIF_HEM', '0.05')[0], _e('COIF_TILE', '1.5')[0]
 SW, SOFF, STH, SEL, SN = _e('COIF_STRING', '0.07,0.02,0,-66,28')
 
 H = Head(base)
@@ -126,6 +126,12 @@ for j in range(1, M + 3):
         el = 90 - min(j, M) / M * (90 - edge(t))
         d = dirs(np.array(t), np.array(el))
         rr = radius(d) + GAP
+        # Subtle organic linen cloth gathers & stitched center-crown seam (strictly outward >= 0 so clearance holds!)
+        if j <= M:
+            a_rad = np.radians(t)
+            seam = 0.0055 * np.exp(-((np.sin(a_rad) * np.cos(np.radians(el))) / 0.07) ** 2) * (j / M)
+            gather = 0.0045 * (0.5 + 0.5 * np.sin(9.0 * a_rad + 0.45 * np.sin(j * 0.35))) * (j / M) ** 1.2
+            rr += seam + gather
         if j == M + 1:
             rr -= 0.02
         if j == M + 2:
