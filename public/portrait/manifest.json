@@ -39,7 +39,7 @@
   },
   {
    "name": "beard_crop_locks.txt.zst",
-   "bytes": 376913
+   "bytes": 571517
   },
   {
    "name": "beard_crop_scalp.txt",
@@ -83,7 +83,7 @@
   },
   {
    "name": "beard_short1356_locks.txt.zst",
-   "bytes": 544813
+   "bytes": 529232
   },
   {
    "name": "beard_short1356_scalp.txt",
@@ -123,7 +123,7 @@
   },
   {
    "name": "bob01_body.txt.zst",
-   "bytes": 1063311
+   "bytes": 1038105
   },
   {
    "name": "bob01_cap.txt",
@@ -135,7 +135,7 @@
   },
   {
    "name": "bob02_body.txt.zst",
-   "bytes": 943966
+   "bytes": 1055411
   },
   {
    "name": "bob02_cap.txt",
@@ -147,7 +147,7 @@
   },
   {
    "name": "bob03_body.txt.zst",
-   "bytes": 1033225
+   "bytes": 1021102
   },
   {
    "name": "bob03_cap.txt",
@@ -171,7 +171,7 @@
   },
   {
    "name": "bob05_body.txt.zst",
-   "bytes": 1372323
+   "bytes": 1345330
   },
   {
    "name": "bob05_cap.txt",
@@ -183,7 +183,7 @@
   },
   {
    "name": "bob06_body.txt.zst",
-   "bytes": 1033686
+   "bytes": 1014544
   },
   {
    "name": "bob06_cap.txt",
@@ -195,7 +195,7 @@
   },
   {
    "name": "bob07_body.txt.zst",
-   "bytes": 1094234
+   "bytes": 1084884
   },
   {
    "name": "bob07_cap.txt",
@@ -207,7 +207,7 @@
   },
   {
    "name": "bob08_body.txt.zst",
-   "bytes": 1032774
+   "bytes": 1022645
   },
   {
    "name": "bob08_cap.txt",
@@ -219,7 +219,7 @@
   },
   {
    "name": "bob09_body.txt.zst",
-   "bytes": 1428888
+   "bytes": 1422939
   },
   {
    "name": "braid01.txt.zst",
@@ -471,7 +471,7 @@
   },
   {
    "name": "loose01_body.txt.zst",
-   "bytes": 1096805
+   "bytes": 1079822
   },
   {
    "name": "metal_circlet.txt.zst",
@@ -487,11 +487,11 @@
   },
   {
    "name": "page01_body.txt.zst",
-   "bytes": 799807
+   "bytes": 792960
   },
   {
    "name": "page02_body.txt.zst",
-   "bytes": 804223
+   "bytes": 811235
   },
   {
    "name": "part01_body.txt.zst",

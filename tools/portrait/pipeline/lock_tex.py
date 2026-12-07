@@ -21,19 +21,19 @@ out_n = sys.argv[3] if len(sys.argv) > 3 else ""
 W = int(os.environ.get("W", "1024"))
 H = int(os.environ.get("H", "1024"))
 
-# 5 discrete hair-card columns:
+# 5 discrete hair-card columns (Round 243: phase-coupled silky combed CK3 beard ribbons — zero mossy mipmap fuzz!):
 # (u0, u1, n_ribbons, ribbon_w, n_fine, fine_w, sway_px, wave_amp, tip_start, core_boost, max_alpha, n_sub, is_moust)
 COLUMNS = [
-    # Col 0: Dense primary combed beard lock (bold readable locks + fine sunlit top hairs)
-    (0.00, 0.24, 48, 12.5, 65, 4.8, 3.0, 6.5, 0.52, 0.55, 0.96, 3, False),
-    # Col 1: Sculpted wavy flowing beard lock
-    (0.24, 0.48, 44, 11.8, 60, 4.6, 3.8, 9.5, 0.48, 0.44, 0.94, 3, False),
-    # Col 2: Airy outer-layer silky flyaway silhouette lock (strong separation & translucent slits!)
-    (0.48, 0.72, 32, 10.2, 55, 4.2, 4.8, 10.5, 0.40, 0.12, 0.86, 4, False),
-    # Col 3: Delicate sparse upper-cheek fade whisker card (max_a 0.62 < 0.78 -> 100% pure Pass-2 skin fade!)
-    (0.72, 0.86, 20, 6.4, 42, 3.2, 3.2, 4.5, 0.42, 0.00, 0.62, 2, False),
-    # Col 4: Sleek groomed moustache lock
-    (0.86, 1.00, 32, 8.6, 48, 3.6, 1.8, 3.2, 0.50, 0.46, 0.91, 2, True),
+    # Col 0: Dense primary combed beard lock (bold silky ribbons + cohesive highlights, solid core for Pass-1 depth)
+    (0.00, 0.24, 28, 16.5, 36, 6.2, 1.8, 4.5, 0.54, 0.60, 0.96, 3, False),
+    # Col 1: Sculpted wavy flowing beard lock (smooth silky S-wave locks, clean pointed tufts)
+    (0.24, 0.48, 26, 15.8, 34, 5.8, 2.2, 6.8, 0.50, 0.50, 0.95, 3, False),
+    # Col 2: Airy outer-layer silky silhouette lock (clean separated lock tips for full-beard outer rim)
+    (0.48, 0.72, 22, 13.5, 30, 5.0, 2.8, 7.6, 0.44, 0.18, 0.88, 3, False),
+    # Col 3: Lush tapered upper-cheek beard lock (silky continuous cheek bridge without patchy bald holes!)
+    (0.72, 0.86, 24, 9.2, 32, 4.2, 1.8, 3.6, 0.46, 0.22, 0.80, 2, False),
+    # Col 4: Sleek groomed moustache lock (aligned silky ribbons, soft arched lip edge)
+    (0.86, 1.00, 24, 10.6, 30, 4.4, 1.1, 2.2, 0.52, 0.52, 0.92, 2, True),
 ]
 
 rows = np.arange(H, dtype=np.float64)
@@ -124,14 +124,14 @@ for ci, (u0, u1, n_rib, rib_w, n_fine, fine_w, sway, wave_amp, tip_start, core_b
             tip_env = np.clip((v_end - v) / tip_len, 0.0, 1.0) ** 0.82
             along_env = root_env * tip_env
 
-            # High-contrast CK3 strand lighting: deep dark under-strands (0.24) -> crisp sunlit glossy outer strands (1.0)!
-            v_shade = 0.80 + 0.26 * np.sin(np.pi * np.clip((v - v_start) / max(v_end - v_start, 0.1), 0.0, 1.0))
+            # High-contrast silky CK3 strand lighting: cohesive lock depth + crisp sunlit crests (zero salt-and-pepper noise!)
+            v_shade = 0.84 + 0.22 * np.sin(np.pi * np.clip((v - v_start) / max(v_end - v_start, 0.1), 0.0, 1.0))
             if is_fine:
-                strand_tone = (0.52 + 0.48 * (d ** 0.75)) * rng.lognormal(0.0, 0.11)
+                strand_tone = (0.58 + 0.40 * (d ** 0.78)) * rng.lognormal(0.0, 0.07)
             else:
-                strand_tone = (0.22 + 0.74 * (d ** 0.90)) * rng.lognormal(0.0, 0.14)
-            strand_tone *= 0.82 + 0.18 * (1.0 - edge_dist)
-            tone_v = np.clip(strand_tone * v_shade, 0.16, 1.00)
+                strand_tone = (0.30 + 0.66 * (d ** 0.88)) * rng.lognormal(0.0, 0.09)
+            strand_tone *= 0.85 + 0.15 * (1.0 - edge_dist)
+            tone_v = np.clip(strand_tone * v_shade, 0.20, 1.00)
 
             half_w = 0.5 * base_w * (0.28 + 0.72 * np.minimum(root_env, tip_env)) * rng.uniform(0.72, 1.28)
             span = int(np.ceil(base_w * 0.9)) + 1
@@ -143,7 +143,7 @@ for ci, (u0, u1, n_rib, rib_w, n_fine, fine_w, sway, wave_amp, tip_start, core_b
             tv_ok = tone_v[ok]
             h_base = (0.22 + 0.78 * d) * (0.35 + 0.65 * arch[np.clip(np.round(x_ok).astype(int), 0, cw - 1)])
 
-            outer_a = (0.86 if ci < 3 else (0.54 if ci == 3 else 0.82)) * (0.85 if is_fine else 0.94)
+            outer_a = (0.88 if ci < 3 else (0.74 if ci == 3 else 0.84)) * (0.84 if is_fine else 0.94)
             for k in range(-span, span + 1):
                 c_idx = np.floor(x_ok).astype(int) + k
                 inb = (c_idx >= 1) & (c_idx < cw - 1)

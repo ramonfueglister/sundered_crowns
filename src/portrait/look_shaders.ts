@@ -198,7 +198,7 @@ diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.072
 }
 
 /** Hair of a profile: flow-aligned Kajiya-Kay / Marschner dual-lobe shifted specular sheen along strands. */
-export function hairLook(m: MeshPhysicalMaterial, p: StageProfile, k: NonNullable<StageProfile['sheen']>, solid = false): void {
+export function hairLook(m: MeshPhysicalMaterial, p: StageProfile, k: NonNullable<StageProfile['sheen']>, solid = false, beard = false): void {
   const strand = (normal: string, eye: string): string => `vec3 hairDown = - normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
   vec3 hairFlow = hairDown;
   #ifdef USE_MAP
@@ -230,7 +230,15 @@ export function hairLook(m: MeshPhysicalMaterial, p: StageProfile, k: NonNullabl
       float hairFres = pow( 1.0 - max( dot( ${normal}, hairV ), 0.0 ), 3.2 );
       float hairFiber = hairStrand * hairStrand;
       // Tight primary R glint (hairWhite * hairS1) + richly hair-tinted TRT secondary & silk ribbon (zero white crown fog on black hair!)
-      reflectedLight.directSpecular += ${colour} * hairLit * hairStrand * ( hairWhite * hairS1 * 0.08 + ${f(k.own)} * hairS2 * ${diffuse} + ${diffuse} * hairBroad * hairFiber * ( 0.14 + 0.20 * hairFres ) );
+      reflectedLight.directSpecular += ${colour} * hairLit * hairStrand * ( hairWhite * hairS1 * 0.08 + ${f(k.own)} * hairS2 * ${diffuse} + ${diffuse} * hairBroad * hairFiber * ( 0.14 + 0.20 * hairFres ) );${
+        beard
+          ? `
+      // Subtle warm dark-espresso directional strand separation on jet-black beards (vertical jaw cards miss the high crown R band)
+      float beardSheen = pow( sqrt( max( 1.0 - hairB * hairB, 0.0 ) ), 16.0 );
+      float beardCrest = smoothstep( 0.42, 0.92, hairStrand );
+      reflectedLight.directSpecular += ${colour} * hairLit * beardDark * beardCrest * ( vec3( 0.078, 0.063, 0.051 ) * beardSheen + vec3( 0.046, 0.038, 0.031 ) * hairFres );`
+          : ''
+      }
       float hairN = dot( ${normal}, hairL );
       reflectedLight.directDiffuse += ${colour} * ${diffuse} * RECIPROCAL_PI * ( saturate( ( hairN + ${f(k.wrap)} ) / ( 1.0 + ${f(k.wrap)} ) ) - saturate( hairN ) );`;
   const lights = solid && swap(ShaderChunk.lights_physical_pars_fragment, DIFFUSE, `${DIFFUSE}
@@ -250,10 +258,18 @@ ${solid ? '' : 'float '}hairStrand = 1.0;
 #endif`);
     code = swap(code, '#include <color_fragment>', `#include <color_fragment>
 diffuseColor.rgb *= pow( min( hairStrand / 0.8, 1.0 ), ${f(k.light)} * smoothstep( 0.08, 0.45, dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );
-${solid ? '' : 'float '}hairWhite = mix( ${f(k.white)}, ${f(k.whiteLight)}, smoothstep( 0.0, 0.08, dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );
+${solid ? '' : 'float '}hairWhite = mix( ${f(k.white)}, ${f(k.whiteLight)}, smoothstep( 0.0, 0.08, dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );${
+      beard
+        ? `\n${solid ? '' : 'float '}beardDark = 1.0 - smoothstep( 0.015, 0.14, dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );`
+        : ''
+    }
 diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, ${f(k.colour)} ) * mix( ${f(k.tone)}, ${f(k.toneLight)}, smoothstep( 0.08, 0.45, dot( vColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );`);
     if (lights) {
-      code = swap(swap(code, '#include <lights_physical_pars_fragment>', lights), '#include <common>', '#include <common>\nfloat hairStrand;\nfloat hairWhite;');
+      code = swap(
+        swap(code, '#include <lights_physical_pars_fragment>', lights),
+        '#include <common>',
+        `#include <common>\nfloat hairStrand;\nfloat hairWhite;${beard ? '\nfloat beardDark;' : ''}`,
+      );
     } else {
       code = swap(code, '#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if defined( USE_MAP ) && NUM_DIR_LIGHTS > 0
@@ -268,7 +284,7 @@ diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.072
     }
     shader.fragmentShader = code;
   };
-  m.customProgramCacheKey = () => `portrait-hair-${p.key}${solid ? '-solid' : ''}`;
+  m.customProgramCacheKey = () => `portrait-hair-${p.key}${solid ? '-solid' : ''}${beard ? '-beard' : ''}`;
 }
 
 /** (round 218) Sculpted 3D world-space cloth drapery folds, crease cavity shading, and subtle tailored hem edge

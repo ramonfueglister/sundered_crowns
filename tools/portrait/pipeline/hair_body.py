@@ -114,19 +114,17 @@ W = dirs(180, 52)    # the whorl
 # and the cuts made of it, below.
 _e = lambda k, d: [float(t) for t in os.environ.get(k, d).split(',')]
 BOWL = dict(
-    cut=-7.2, end=-43.0, corner=tuple(_e('CORNER', '40,18')), over=(8, 6, 35, 30), lift=1.0, round=1.0,
-    comb=(0.028, 1.4, 0.105, 0.85),
-    shell=dict(h=0.052, up=7.5, shade=0.58),
+    cut=-7.6, end=-43.0, corner=tuple(_e('CORNER', '32,30')), over=(8, 6, 35, 30), lift=1.0, round=1.0,
+    comb=(0.032, 1.35, 0.11, 0.85),
+    shell=dict(h=0.050, up=8.5, shade=0.66),
     thin=0.0, thin_over=0.5,
-    clump=tuple(_e('CLUMP', '22,0.32,0.62,0.42,1.55')),
-    tuft=tuple(_e('TUFT', '3.6,0.93,0.17,0.94')),
-    lock=tuple(_e('LOCK', '0.014,0.011,0.16,0.48,0.055,0.4,0.3,0.55,0.2,0.52,0.090,1.20')),
+    clump=tuple(_e('CLUMP', '24,0.34,0.64,0.42,1.75')),
+    tuft=tuple(_e('TUFT', '3.8,0.92,0.17,1.05')),
+    lock=tuple(_e('LOCK', '0.0085,0.0065,0.16,0.48,0.045,0.35,0.3,0.50,0.18,0.52,0.095,1.20')),
     layers=[
-        dict(n=76, fit=3.2, vary=0.3, flat=0.10, h=0.070, long=(1.2, 1.8), ends=(-0.25, 0.25), tip=(0.09, 0.12), tuck=(0.09, 0.02), blunt=0.8, point=(0.0, 2.0), m=5, across=0.3, ring=0.09, clump=False, wave=(0.004, 0.009, 1.1, 2.0), roll=0.10, tone=0.78, seed=3),
-        dict(n=190, fit=2.05, vary=0.4, flat=0.14, h=0.092, roots=(0.1, 0.55, 0.3, 0.55), ends=(-0.55, 0.60), tip=(0.10, 0.13), tuck=(0.10, 0.02), blunt=0.7, point=(0.15, 2.0), m=3, across=0.3, ring=0.09, wave=(0.006, 0.012, 1.0, 1.9), roll=0.22, tone=0.96, tones=0.08, seed=5),
-        dict(n=178, fit=1.75, vary=0.45, flat=0.16, h=0.114, roots=(0.1, 0.4, 0.25, 0.5), ends=(-0.55, 1.15), tip=(0.11, 0.14), tuck=(0.11, 0.024), blunt=0.6, point=(0.2, 2.0), m=3, across=0.3, ring=0.09, wave=(0.007, 0.015, 0.9, 1.7), roll=0.26, tone=1.08, tones=0.08, seed=11),
-        # Voluminous outer swept locks & soft framing wisps lifting cleanly off crown & brow for true CK3 3D silhouette
-        dict(n=64, fit=1.05, vary=0.55, flat=0.15, h=0.128, roots=(0.12, 0.48, 0.22, 0.55), ends=(-0.95, 1.55), tip=(0.13, 0.17), tuck=(0.08, 0.032), blunt=0.45, point=(0.25, 2.0), m=3, across=0.3, ring=0.10, wave=(0.009, 0.018, 0.8, 1.5), roll=0.30, tone=1.14, tones=0.09, seed=23),
+        dict(n=78, fit=3.2, vary=0.3, flat=0.09, h=0.068, long=(1.2, 1.8), ends=(-0.25, 0.25), tip=(0.09, 0.12), tuck=(0.09, 0.02), blunt=0.8, point=(0.0, 2.0), m=5, across=0.3, ring=0.09, clump=False, wave=(0.004, 0.009, 1.0, 1.9), roll=0.10, tone=0.80, seed=3),
+        dict(n=205, fit=2.28, vary=0.38, flat=0.11, h=0.090, roots=(0.1, 0.55, 0.3, 0.55), ends=(-0.55, 0.65), tip=(0.10, 0.13), tuck=(0.10, 0.02), blunt=0.7, point=(0.15, 2.0), m=3, across=0.3, ring=0.09, wave=(0.006, 0.013, 0.95, 1.8), roll=0.20, tone=0.96, tones=0.05, seed=5),
+        dict(n=205, fit=2.24, vary=0.42, flat=0.12, h=0.108, roots=(0.1, 0.4, 0.25, 0.5), ends=(-0.55, 1.15), tip=(0.11, 0.14), tuck=(0.11, 0.024), blunt=0.62, point=(0.2, 2.0), m=3, across=0.3, ring=0.09, wave=(0.008, 0.016, 0.9, 1.6), roll=0.24, tone=1.06, tones=0.05, seed=11),
     ],
 )
 
@@ -137,18 +135,26 @@ _FLAT_LAYERS = [
 ]
 
 # The cuts by the name of their file: England's men, boys and small children (`portrait/src/dress.rs`
-# `ENGLAND_1356`). Round 235 / 241: organic off-center crown whorls, lush wavy layered volume,
-# asymmetric forehead sweeps (`sweep`), and soft feathered fringes without sawtooth gaps.
+# `ENGLAND_1356`). Round 242c: dense silky 3-layer cohesive locks (zero sparse barcode ribs), continuous
+# diagonal brow-sweep through the bangs, rounded organic temple framing, and velvety AO.
 CUTS = {
-    'bob01': dict(BOWL, sweep=(1.0, 0.28, 22.0, 2.5)),      # mid-ear, natural right-swept layered fringe
-    'bob06': dict(BOWL, end=-37.0, corner=(38, 17), sweep=(-1.0, 0.25, -20.0, 2.2)),   # short above-ear, left-swept crop
-    'bob07': dict(BOWL, end=-51.0, clump=(24, 0.34, 0.65, 0.45, 1.75), tuft=(3.8, 0.92, 0.18, 1.02), sweep=(1.0, 0.20, 20.0, 2.3)),     # jaw-length, fuller swept medieval cut
+    'bob01': dict(BOWL, sweep=(1.0, 0.28, 22.0, 2.4)),      # mid-ear, right-swept silky layered fringe
+    'bob06': dict(BOWL, end=-37.0, corner=(31, 28), sweep=(-1.0, 0.26, -20.0, 2.2)),   # short above-ear, left-swept crop
+    'bob07': dict(BOWL, end=-51.0, clump=(25, 0.34, 0.65, 0.44, 1.80), tuft=(3.9, 0.92, 0.18, 1.08), sweep=(1.0, 0.24, 20.0, 2.2)),     # jaw-length, fuller swept medieval cut
     'bob02': dict(BOWL, cut=-5.0, lift=_e('FLAT', '0.35')[0], round=0.6, low=True, layers=_FLAT_LAYERS),   # under a hood / circlet: lying flat
-    'bob03': dict(BOWL, recede=(34.0, 11.0, 22.0), clump=(28, 0.32, 0.62, 0.42, 1.55), sweep=(-1.0, 0.24, -18.0, 2.0)),   # receding temples, swept forelock
+    'bob03': dict(BOWL, recede=(34.0, 11.0, 22.0), clump=(26, 0.34, 0.64, 0.42, 1.70), sweep=(-1.0, 0.16, -16.0, 1.4)),   # receding temples, swept forelock
     'bob04': dict(BOWL, cut=-5.0, lift=_e('FLAT', '0.38')[0], round=0.6, bare=True, low=True, layers=_FLAT_LAYERS),    # a horseshoe round a bare top
-    'bob05': dict(BOWL, curl=tuple(_e('CURL', '0.035,0.022,0.65,0.3')), sweep=(1.0, 0.20, 18.0, 2.1), layers=[BOWL['layers'][0], BOWL['layers'][1], dict(BOWL['layers'][2], n=168)]),          # curls (< 80k tris)
-    # a small child's: soft tousled diagonal sweep with healthy child volume (top-crown strictly in 0.03..0.12)
-    'bob08': dict(BOWL, end=-38.0, lift=0.76, sweep=(-1.0, 0.22, -18.0, 2.0)),
+    'bob05': dict(BOWL, curl=tuple(_e('CURL', '0.035,0.022,0.65,0.3')), sweep=(1.0, 0.20, 16.0, 1.6), layers=[BOWL['layers'][0], dict(BOWL['layers'][1], n=172), dict(BOWL['layers'][2], n=168)]),          # curls (< 80k tris)
+    # a small child's: soft tousled diagonal sweep with healthy child volume (top-crown 0.03..0.12, fringe 0.27..0.48)
+    'bob08': dict(
+        BOWL,
+        cut=-8.0,
+        end=-38.0,
+        lift=0.76,
+        clump=(25, 0.34, 0.64, 0.42, 1.85),
+        tuft=(4.0, 0.90, 0.18, 1.15),
+        sweep=(-1.0, 0.24, -18.0, 2.0),
+    ),
     # to the jaw, its ends turned out and up (round 133); all PLACEHOLDER by eye
     'bob09': dict(BOWL, cut=-5.0, end=_e('TURN_END', '-62')[0], turn=tuple(_e('TURN', '140,220,0.11,0.13,0.003,0.85,0.3,0.5')), layers=_FLAT_LAYERS),
 }
@@ -266,7 +272,7 @@ CUTS['page02'] = dict(CUTS['page01'], waves=tuple(_e('PAGE_WAVES', '0.055,0.04,0
 # ending within 1.5 degrees of the line (3 until then: fine strands of such different lengths were a ragged hem
 # in the first pass in Blender).
 CUTS['loose01'] = dict(
-    CUTS['page01'], to=tuple(_e('LOOSE_TO', '170,-87')), end=_e('LOOSE_END', '-60')[0], ends=tuple(_e('LOOSE_ENDS', '-1.5,1.5')), lift=_e('LOOSE_LIFT', '1.7')[0],
+    CUTS['page01'], to=tuple(_e('LOOSE_TO', '170,-87')), end=_e('LOOSE_END', '-59.2')[0], ends=tuple(_e('LOOSE_ENDS', '-1.5,1.5')), lift=_e('LOOSE_LIFT', '1.62')[0],
     hang=_e('LOOSE_HANG', '0')[0], part_to=_e('LOOSE_PART', '-25')[0], tuck=None, clump=tuple(_e('LOOSE_CLUMP', '30,0.35,0.6,0.45,1.5')),
 )
 # Tightly curled hair (round 111): no bundles and no strands that run anywhere. Each hair is a coil of a few
@@ -346,7 +352,16 @@ def flow(d):
     whorl = unit(t + 0.25 * np.exp(-a / 0.45)[..., None] * np.cross(d, t))
     down = tangent(np.broadcast_to(np.array([0, -1.0, 0]), d.shape).copy(), d)
     w = np.clip((62 - el) / 35, 0, 1)[..., None]
-    return unit((1 - w) * whorl + w * down)
+    base_dir = unit((1 - w) * whorl + w * down)
+    if 'sweep' in C:
+        # Continuous organic diagonal brow-sweep through the forehead bangs + soft backward temple framing
+        s_dir, s_amt, _, _ = C['sweep']
+        front_w = smooth((54.0 - np.abs(th)) / 24.0) * smooth((58.0 - el) / 22.0) * smooth((el + 16.0) / 14.0)
+        brow_lat = tangent(np.broadcast_to(np.array([s_dir, 0.0, 0.0]), d.shape).copy(), d)
+        temple_w = smooth((np.abs(th) - 34.0) / 20.0) * smooth((88.0 - np.abs(th)) / 24.0) * smooth((30.0 - el) / 22.0)
+        back_lat = tangent(np.broadcast_to(np.array([0.0, -0.25, -1.0]), d.shape).copy(), d)
+        return unit(base_dir + (s_amt * front_w)[..., None] * brow_lat + (0.20 * temple_w)[..., None] * back_lat)
+    return base_dir
 
 
 def level(th):

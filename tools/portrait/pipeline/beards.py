@@ -66,7 +66,7 @@ def front_depth():
     return zf
 
 # --- the beard zone: a signed distance (units, positive inside) ---
-TOPS = {'stubble': 7.3, 'short': 7.45, 'full': 7.45, 'trim': 7.45, 'crop': 7.49, 'phil': 7.45, 'chin': 7.2}.get(style, 7.35)
+TOPS = {'stubble': 7.3, 'short': 7.45, 'full': 7.45, 'trim': 7.45, 'crop': 7.435, 'phil': 7.45, 'chin': 7.2}.get(style, 7.35)
 RAISE = {'full': 0.04, 'trim': 0.04, 'crop': 0.04, 'phil': 0.07}.get(style, 0.0)
 # the neckline: its height in front, how much higher it lies towards the neck, from which depth (z) and over which
 # (Apoleia's reaches 0.15 below the chin and so down the front of the throat; `crop` ends under the jaw, a little
@@ -93,7 +93,7 @@ def top_line(ax):
         return np.interp(
             ax,
             [0, 0.14, 0.28, 0.44, 0.56, 0.67, 0.77, 1.3],
-            [6.765, 6.795, 6.745, 6.665, 6.695 + RAISE, 6.95 + RAISE, TOPS, TOPS],
+            [6.81, 6.82, 6.79, 6.77, 6.81 + RAISE, 6.98 + RAISE, TOPS, TOPS],
         )
     return np.interp(ax, [0, 0.3, 0.45, 0.56, 0.67, 0.76, 1.3], [6.86, 6.85, 6.80, 6.76 + RAISE, 7.00 + RAISE, TOPS, TOPS])
 

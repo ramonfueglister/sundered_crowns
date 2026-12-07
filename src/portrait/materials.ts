@@ -308,8 +308,9 @@ export function surfaceMaterials(s: PortraitSurface, map: Texture | null, normal
         // True CK3 2-pass shadowed soft alpha-blended hair & beard cards:
         // Pass 1 (`m`): dense opaque core writes depth, casts shadows & masks SSSSS;
         // Pass 2 (`fringe`): silky alpha-feathered roots, sides, inter-hair slits & wispy tips (`LessDepth` skips Pass 1).
+        const isBeardLocks = s.tex.includes('beard1356_locks');
         m.alphaTest = CARD_CORE_OPAQUE;
-        if (p.sheen) hairLook(m, p, p.sheen, true);
+        if (p.sheen) hairLook(m, p, p.sheen, true, isBeardLocks);
         const fringe = new MeshPhysicalMaterial({
           vertexColors: true, roughness: p.cards.rough, metalness: s.metal, ior: ior(p.cards.specular),
           specularIntensity: 0.24, anisotropy: p.cards.anisotropy, side: DoubleSide, map, normalMap, normalScale: new Vector2(1, 1),
@@ -317,7 +318,7 @@ export function surfaceMaterials(s: PortraitSurface, map: Texture | null, normal
         fringe.alphaTest = 0.01;
         blended(fringe);
         fringe.depthFunc = LessDepth;
-        if (p.sheen) hairLook(fringe, p, p.sheen, true);
+        if (p.sheen) hairLook(fringe, p, p.sheen, true, isBeardLocks);
         return [m, fringe];
       }
       m.alphaTest = LOCK_OPAQUE;

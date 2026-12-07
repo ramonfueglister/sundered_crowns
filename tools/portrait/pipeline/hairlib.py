@@ -342,7 +342,7 @@ def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.
         cheek_edge = False
         if shape is not None:
             there, long, broad = shape(c0[0])
-            cheek_edge = broad < 0.78
+            cheek_edge = broad < 0.68
             w0 = w0 * broad
             if long < 1:
                 keep = run0 <= long * total
@@ -415,7 +415,7 @@ def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.
             elif cheek_edge:
                 u0, u1 = 0.724, 0.856
             elif atlas == 'short':
-                u0, u1 = [(0.004, 0.236), (0.244, 0.476), (0.484, 0.716)][j % 3]
+                u0, u1 = (0.004, 0.236) if (j % 2 == 0) else (0.244, 0.476)
             elif atlas_tier == 2:
                 u0, u1 = 0.484, 0.716
             else:

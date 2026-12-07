@@ -57,12 +57,12 @@ depth_deep = np.clip((a_sm3 - 0.38) / 0.56, 0.0, 1.0)
 if mode == "crop":
     # Full cropped beard under-layer: continuous soft-feathered cheek stubble bed so dark-bearded cheeks never show
     # patchy bare-skin holes between overlapping hair cards, while feathering organically at the outer cheek margin.
-    soft_env = np.clip((a_sm2 ** 1.48) * (0.50 + 0.34 * g_fine + 0.16 * g_tuft), 0.0, 1.0)
-    core_w = np.clip(depth_in * (1.0 - 0.54 * cheek_zone) + near_mouth * 0.55, 0.0, 1.0)
+    soft_env = np.clip((a_sm2 ** 1.32) * (0.56 + 0.30 * g_fine + 0.14 * g_tuft), 0.0, 1.0)
+    core_w = np.clip(depth_in * (1.0 - 0.36 * cheek_zone) + near_mouth * 0.58, 0.0, 1.0)
     core_w = core_w * core_w * (3.0 - 2.0 * core_w)
-    a_core = a0 * np.clip(0.86 + 0.14 * g_fine + 0.08 * g_tuft, 0.58, 0.98)
+    a_core = a0 * np.clip(0.88 + 0.12 * g_fine + 0.06 * g_tuft, 0.64, 0.99)
     a_new = a_core * core_w + soft_env * (1.0 - core_w)
-    a_new = np.clip(a_new * np.clip(a_sm1 * 1.32, 0.0, 1.0), 0.0, 0.96)
+    a_new = np.clip(a_new * np.clip(a_sm1 * 1.36, 0.0, 1.0), 0.0, 0.96)
 elif mode == "short":
     # Short groomed beard: clean directional hairs across cheeks & chin with smooth skin-to-stubble fade
     soft_env = np.clip((a_sm2 ** 1.50) * (0.46 + 0.38 * g_fine + 0.20 * g_dot), 0.0, 1.0)
