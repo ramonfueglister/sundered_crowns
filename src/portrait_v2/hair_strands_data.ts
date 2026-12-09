@@ -153,7 +153,7 @@ function buildMorphedCraniumLut(pack: IctHeadPack, morphedHeadPosM: Float32Array
 
     const az = Math.atan2(mx, mz);
     const el = Math.asin(Math.max(-1, Math.min(1, my / mr)));
-    const ia = (((az + Math.PI) * invTwoPi) % NAZ + NAZ) % NAZ | 0;
+    const ia = (((((az + Math.PI) * invTwoPi) % NAZ) + NAZ) % NAZ) | 0;
     const ie = Math.max(0, Math.min(NEL - 1, Math.round((el - EL0) * invElSpan)));
     const bin = ie * NAZ + ia;
     sumDr[bin] = sumDr[bin]! + (mr - br);
@@ -243,7 +243,7 @@ export function buildMorphedStrandGeometry(
       wKnot[j] = 0.00047 * (1.0 - 0.68 * vf ** 2.1);
     } else {
       // 3D herringbone eyebrow hairs: solid 0.31 mm MSAA core width -> zero dropout across all camera yaw angles
-      wKnot[j] = 0.00031 * (0.78 + 0.30 * Math.sin(vf * Math.PI * 0.75)) * (1.0 - 0.80 * vf ** 2.1);
+      wKnot[j] = 0.00031 * (0.78 + 0.3 * Math.sin(vf * Math.PI * 0.75)) * (1.0 - 0.8 * vf ** 2.1);
     }
   }
 
@@ -280,7 +280,7 @@ export function buildMorphedStrandGeometry(
         const rr = Math.hypot(rx, ry, rz) || 1e-6;
         const az = Math.atan2(rx, rz);
         const el = Math.asin(Math.max(-1, Math.min(1, ry / rr)));
-        const u = (((az + Math.PI) * invTwoPi) % NAZ + NAZ) % NAZ;
+        const u = ((((az + Math.PI) * invTwoPi) % NAZ) + NAZ) % NAZ;
         const v = Math.max(0, Math.min(NEL - 1.001, (el - EL0) * invElSpan));
         const ia0 = u | 0;
         const ie0 = v | 0;
@@ -476,7 +476,7 @@ export function applyHeadwearAoToStrands(geo: BufferGeometry, aoGrid: Float32Arr
   for (let i = 0; i < nPairs; i++) {
     const ao = aoOut[i]!;
     const aoKey = 0.58 + 0.42 * ao;
-    const aoSky = 0.80 + 0.20 * ao;
+    const aoSky = 0.8 + 0.2 * ao;
     const l8 = i * 8;
     lightArr[l8] = lightArr[l8]! * aoKey;
     lightArr[l8 + 1] = lightArr[l8 + 1]! * aoSky;

@@ -144,7 +144,9 @@ export class PortraitStageV2 {
     height: number,
   ) {
     this.renderer = renderer;
-    const isGpu = Boolean((renderer as unknown as { backend?: { isWebGPUBackend?: boolean } }).backend?.isWebGPUBackend);
+    const isGpu = Boolean(
+      (renderer as unknown as { backend?: { isWebGPUBackend?: boolean } }).backend?.isWebGPUBackend,
+    );
     this.backendName = isGpu ? 'WebGPU' : 'WebGL2';
     this.pack = pack;
     this.hairPack = hairPack;
@@ -166,7 +168,7 @@ export class PortraitStageV2 {
     // Rembrandt / CK3 complementary lighting: warm golden key + deep painterly shadow side + dual silhouette hair rims!
     const keyPos = new Vector3(-0.98, 0.88, 1.06);
     const fillPos = new Vector3(1.26, 0.28, 0.82);
-    const rimPos = new Vector3(0.94, 0.70, -1.08);
+    const rimPos = new Vector3(0.94, 0.7, -1.08);
     this.keyDirWorld = keyPos.clone().normalize();
     const key = new DirectionalLight('#ffd8a8', 4.18);
     key.position.copy(keyPos);
@@ -185,7 +187,7 @@ export class PortraitStageV2 {
     kicker.position.set(-0.96, 0.64, -1.06);
     this.scene.add(kicker);
 
-    this.scene.add(new HemisphereLight('#b8cce0', '#26150d', 0.10));
+    this.scene.add(new HemisphereLight('#b8cce0', '#26150d', 0.1));
     this.scene.add(new AmbientLight('#1c130e', 0.018));
 
     this.domShadow = createDeepHairShadowRig(this.keyDirWorld);
@@ -431,11 +433,14 @@ export class PortraitStageV2 {
     this.posAttr.needsUpdate = true;
     this.normAttr.needsUpdate = true;
 
-    const keyDirLocal = this.keyDirWorld.clone().applyQuaternion(this.headGroup.quaternion.clone().invert()).normalize();
+    const keyDirLocal = this.keyDirWorld
+      .clone()
+      .applyQuaternion(this.headGroup.quaternion.clone().invert())
+      .normalize();
     buildScalpFollicleDensity(hairBindVis, this.posBuf, this.pack.basePos, this.aoGrid, this.scalpBuf);
     this.scalpAttr.needsUpdate = true;
     if (primaryHairLook !== null) {
-      this.rig.setScalpHair(primaryHairLook.baseHex, primaryHairLook.greyRatio, 0.50);
+      this.rig.setScalpHair(primaryHairLook.baseHex, primaryHairLook.greyRatio, 0.5);
     } else {
       this.rig.setScalpHair('#2a1810', 0, 0);
     }
@@ -472,8 +477,7 @@ export class PortraitStageV2 {
     out.id = spec.id;
     const ctx = out.getContext('2d')!;
     const theme = spec.backdropTheme ?? 'palace_lattice';
-    const bgImg =
-      backdrop && !(backdrop instanceof HTMLImageElement) ? (backdrop[theme] ?? null) : (backdrop ?? null);
+    const bgImg = backdrop && !(backdrop instanceof HTMLImageElement) ? (backdrop[theme] ?? null) : (backdrop ?? null);
     drawMedievalBackdrop(ctx, this.width, this.height, theme, bgImg);
     ctx.drawImage(this.renderer.domElement, 0, 0, this.width, this.height);
     return { canvas: out, evalMs: t1 - t0, drawMs: t2 - t1, hairTris };

@@ -1,7 +1,13 @@
 # (V2 Gate 6) Core 3D Strand-Based Hair & Follicle Grooming + Volumetric Beer-Lambert Self-Shadow Engine on ICT-FaceKit.
 # Replaces 100% of flat 2.5 cm hair cards, 2D AI hair atlases, and painted skull-cap helmets with true 3D fiber curves!
+import os
+import sys
+
 import numpy as np
 from scipy.spatial import cKDTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ict_io import compute_ict_skin
 
 # Golden-ratio 2D R2 low-discrepancy sequence constants (near-Poisson-disk triangle sampling with zero clumping!)
 _R2_A1 = 0.7548776662466927
@@ -21,35 +27,20 @@ class SkullField:
 
     def __init__(self, ict_pos, submeshes, extra_collider_pts=None, extra_collider_nrm=None):
         self.ict_pos = ict_pos.astype(np.float64)
-        face_t = submeshes["face"].reshape(-1, 3)
-        back_t = submeshes["back"].reshape(-1, 3)
+        face_t = submeshes['face'].reshape(-1, 3)
+        back_t = submeshes['back'].reshape(-1, 3)
         self.face_tris = face_t
         self.all_tris = np.vstack([face_t, back_t])
 
         # Compute seam-welded vertex normals across the entire ICT head
+        skin_vi, _, skin_nrm = compute_ict_skin(self.ict_pos, submeshes)
         nrm = np.zeros_like(self.ict_pos)
-        p0 = self.ict_pos[self.all_tris[:, 0]]
-        p1 = self.ict_pos[self.all_tris[:, 1]]
-        p2 = self.ict_pos[self.all_tris[:, 2]]
-        fn = np.cross(p1 - p0, p2 - p0)
-        for c in range(3):
-            np.add.at(nrm, self.all_tris[:, c], fn)
-        skin_vi = np.unique(self.all_tris)
-        buckets = {}
-        for vi in skin_vi:
-            p = self.ict_pos[vi]
-            k = (int(round(float(p[0]) * 200)), int(round(float(p[1]) * 200)), int(round(float(p[2]) * 200)))
-            buckets.setdefault(k, []).append(int(vi))
-        for grp in buckets.values():
-            if len(grp) > 1:
-                nrm[grp] = nrm[grp].sum(axis=0)
-        nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-8
+        nrm[skin_vi] = skin_nrm
         self.ict_nrm = nrm
 
         # Apply same rear/lateral ICT bust-pedestal tuck used in stage_v2.ts so neck/shoulder hair drapes onto real shoulders
         tucked_pts = self.ict_pos[skin_vi].copy()
-        xb = tucked_pts[:, 0]
-        yb = tucked_pts[:, 1]
+        xb, yb = tucked_pts[:, 0], tucked_pts[:, 1]
         lat = smoothstep(5.2, 7.8, np.abs(xb)) * smoothstep(-9.6, -12.6, yb)
         bot = smoothstep(-15.8, -18.2, yb)
         tucked_pts[:, 0] *= 1.0 - 0.36 * lat
@@ -58,18 +49,15 @@ class SkullField:
 
         self.skin_vi = skin_vi
         self.skin_pts = tucked_pts
-        self.skin_nrm = nrm[skin_vi]
+        self.skin_nrm = skin_nrm
         self.head_tree = cKDTree(self.skin_pts)
 
         if extra_collider_pts is not None and len(extra_collider_pts) > 0:
-            col_pts = np.vstack([self.skin_pts, np.asarray(extra_collider_pts, dtype=np.float64)])
-            col_nrm = np.vstack([self.skin_nrm, np.asarray(extra_collider_nrm, dtype=np.float64)])
+            self.col_pts = np.vstack([self.skin_pts, np.asarray(extra_collider_pts, dtype=np.float64)])
+            self.col_nrm = np.vstack([self.skin_nrm, np.asarray(extra_collider_nrm, dtype=np.float64)])
         else:
-            col_pts = self.skin_pts
-            col_nrm = self.skin_nrm
-        self.col_pts = col_pts
-        self.col_nrm = col_nrm
-        self.col_tree = cKDTree(col_pts)
+            self.col_pts, self.col_nrm = self.skin_pts, self.skin_nrm
+        self.col_tree = cKDTree(self.col_pts)
 
         # Build smooth spherical radius LUT around skull center (0.0, 2.6, 0.4)
         self.center = np.array([0.0, 2.6, 0.4], dtype=np.float64)
@@ -80,7 +68,7 @@ class SkullField:
         az_g = np.linspace(-np.pi, np.pi, self.naz, endpoint=False)
         self.el0, self.el1 = -0.38 * np.pi, 0.50 * np.pi
         el_g = np.linspace(self.el0, self.el1, self.nel)
-        ee, aa = np.meshgrid(el_g, az_g, indexing="ij")
+        ee, aa = np.meshgrid(el_g, az_g, indexing='ij')
         dirs = np.dstack([np.cos(ee) * np.sin(aa), np.sin(ee), np.cos(ee) * np.cos(aa)]).reshape(-1, 3)
         dots = dirs @ s_dir.T
         top_idx = np.argpartition(dots, -12, axis=1)[:, -12:]
@@ -90,9 +78,9 @@ class SkullField:
         max_r = (s_r[top_idx] * (dots[rows, top_idx] > 0.94)).max(axis=1)
         # Upper-envelope blend + chord-sagitta safety margin on cranium so scalp facets NEVER poke through lock chords!
         cran_w = smoothstep(0.25, 0.55, ee.ravel())
-        self.r_lut = (np.where(max_r > 1.0, mean_r * (1.0 - 0.55 * cran_w) + max_r * (0.55 * cran_w), mean_r) + 0.08 * cran_w).reshape(
-            self.nel, self.naz
-        )
+        self.r_lut = (
+            np.where(max_r > 1.0, mean_r * (1.0 - 0.55 * cran_w) + max_r * (0.55 * cran_w), mean_r) + 0.08 * cran_w
+        ).reshape(self.nel, self.naz)
 
     def skull_pts(self, az, el, lift_cm=0.0):
         """Vectorized evaluation of 3D points on/above the smooth skull surface for arbitrary numpy arrays `az, el`."""
@@ -196,7 +184,9 @@ class SkullField:
             )
             if ear_m2.any():
                 p_sub2[..., 2] = np.where(ear_m2, -2.02, p_sub2[..., 2])
-                p_sub2[..., 0] = np.where(ear_m2, np.sign(p_sub2[..., 0]) * np.maximum(np.abs(p_sub2[..., 0]), 8.15), p_sub2[..., 0])
+                p_sub2[..., 0] = np.where(
+                    ear_m2, np.sign(p_sub2[..., 0]) * np.maximum(np.abs(p_sub2[..., 0]), 8.15), p_sub2[..., 0]
+                )
         return out
 
 
@@ -210,7 +200,9 @@ def sample_surface_follicles(skull: SkullField, tri_subset, weight_fn, n_target,
     w_c = np.clip(weight_fn(centers), 0.0, 1.0)
     if front_bias:
         # Concentrate ~72% of render strands on camera-visible front/crown/temple/side scalp so crowns are 100% lush!
-        cam_vis = 0.42 + 0.58 * np.maximum(smoothstep(-5.5, 2.5, centers[:, 2]), smoothstep(4.5, 9.5, centers[:, 1]) * 0.85)
+        cam_vis = 0.42 + 0.58 * np.maximum(
+            smoothstep(-5.5, 2.5, centers[:, 2]), smoothstep(4.5, 9.5, centers[:, 1]) * 0.85
+        )
         tri_mass = areas * w_c * cam_vis
     else:
         tri_mass = areas * w_c
@@ -251,7 +243,7 @@ def sample_surface_follicles(skull: SkullField, tri_subset, weight_fn, n_target,
     bind_vi = tri_sub[tri_ids, nearest_corner].astype(np.uint16)
 
     w_exact = np.clip(weight_fn(pts), 0.0, 1.0)
-    accept = rng.random(len(pts)) < (w_exact ** 0.72)
+    accept = rng.random(len(pts)) < (w_exact**0.72)
     pts, nrms, bind_vi, w_exact = pts[accept], nrms[accept], bind_vi[accept], w_exact[accept]
     if len(pts) > n_target:
         sel = rng.choice(len(pts), size=n_target, replace=False)
@@ -368,14 +360,16 @@ def synthesize_clumped_strands(
         sc_y
         + np.sin(fib_ang) * fib_rad * fib_env * 0.62
         + curl_w * 0.58 * np.cos(s * (curl_freq * 2.0 * np.pi) + hel_ph)
-        + np.where(is_fly, 0.28, 0.0)[:, None] * (s ** 1.25)
+        + np.where(is_fly, 0.28, 0.0)[:, None] * (s**1.25)
     )
 
     # Outer hairline wisps shorten gently to 55..100% (NEVER stubby 4 mm forehead dots!)
     baby_len = 0.62 + 0.38 * smoothstep(0.02, 0.32, root_w)
     len_mult = np.clip(sub_len_scale[sub_id] * rng.uniform(0.92, 1.08, n_s) * baby_len, 0.56, 1.12)
 
-    raw_curves = curves + root_delta * root_carry + emerge_lift + side_n * dx_side[..., None] + out_n * dy_out[..., None]
+    raw_curves = (
+        curves + root_delta * root_carry + emerge_lift + side_n * dx_side[..., None] + out_n * dy_out[..., None]
+    )
     raw_curves[:, 0, :] = root_pts + root_nrms * 0.015
 
     # Resample each strand to `len_mult` along its arc so hairline baby-hairs & layered tips end organically!
@@ -387,7 +381,9 @@ def synthesize_clumped_strands(
     scaled_curves = raw_curves[rows, idx0] * (1.0 - frac) + raw_curves[rows, idx0 + 1] * frac
     scaled_curves[:, 0, :] = root_pts + root_nrms * 0.015
 
-    final_curves = skull.collide_strands(scaled_curves, min_clear_cm=min_clear_cm, ear_tuck=ear_tuck, crown_clamp=crown_clamp)
+    final_curves = skull.collide_strands(
+        scaled_curves, min_clear_cm=min_clear_cm, ear_tuck=ear_tuck, crown_clamp=crown_clamp
+    )
 
     # Analytical lock-groove shading factor: outer crest of each sub-clump is bright (1.0), recessed side crevices darken (0.44)
     crest = np.clip(0.5 + 0.5 * np.sin(sub_ang[sub_id, None]) * 0.65 + 0.35 * np.sin(fib_ang), 0.0, 1.0)
@@ -395,19 +391,23 @@ def synthesize_clumped_strands(
     # Coherent strand ID (58% individual fiber + 42% sub-clump lock streak for natural highlight & silver grouping)
     sub_rand = rng.random(n_sub_tot)[sub_id]
     strand_id = np.clip(0.58 * rng.random(n_s) + 0.42 * sub_rand, 0.0, 1.0).astype(np.float32)
-    rad_scale = np.clip((0.58 + 0.46 * smoothstep(0.03, 0.36, root_w)) * rng.uniform(0.86, 1.18, n_s) * np.where(is_fly, 0.68, 1.0), 0.40, 1.38).astype(np.float32)
+    rad_scale = np.clip(
+        (0.58 + 0.46 * smoothstep(0.03, 0.36, root_w)) * rng.uniform(0.86, 1.18, n_s) * np.where(is_fly, 0.68, 1.0),
+        0.40,
+        1.38,
+    ).astype(np.float32)
 
     # Order strands by `(primary_gid, sub_id)` so adjacent strands in `HSTR` compress tightly under gzip!
     order = np.lexsort((strand_id, sub_id, primary_gid))
     return final_curves[order], groove_ao[order], strand_id[order], rad_scale[order], order
 
 
-def compute_root_silver_zone(root_pts, kind="hair"):
+def compute_root_silver_zone(root_pts, kind='hair'):
     """Computes biological follicle-root silvering propensity (`[0..1]`) at temples, sideburns & chin streaks!
     Stored once per strand so a silver hair stays silver continuously from its temple follicle all the way to its tip!"""
     x, y, z = root_pts[:, 0], root_pts[:, 1], root_pts[:, 2]
     ax = np.abs(x)
-    if kind == "beard":
+    if kind == 'beard':
         # Classic CK3 statesman chin streaks (twin streaks flanking soul patch + outer jaw/sideburn temples)
         chin_streak = smoothstep(0.45, 1.35, ax) * (1.0 - smoothstep(1.65, 2.75, ax)) * smoothstep(-4.2, -5.8, y)
         sideburn = smoothstep(4.6, 6.8, ax) * smoothstep(-4.5, 0.8, y)
@@ -422,13 +422,13 @@ def compute_root_silver_zone(root_pts, kind="hair"):
     return np.clip(temple, 0.0, 1.0).astype(np.float32)
 
 
-def bake_volumetric_strand_lighting(skull: SkullField, curves, groove_ao, rad_scale, kind="hair"):
+def bake_volumetric_strand_lighting(skull: SkullField, curves, groove_ao, rad_scale, kind='hair'):
     """Bakes true 3D Volumetric Beer-Lambert Key-Light & Sky/Rim Transmittance on a `96^3` hair-density voxel grid!"""
     n_s, k_pts, _ = curves.shape
     p_min = curves.min(axis=(0, 1)) - 1.2
     p_max = curves.max(axis=(0, 1)) + 1.2
     span = np.maximum(p_max - p_min, 2.0)
-    ng = 88 if kind == "hair" else 72
+    ng = 88 if kind == 'hair' else 72
     vox_size = span / (ng - 3)
 
     # Splat segment optical mass into 3D voxel grid
@@ -442,14 +442,8 @@ def bake_volumetric_strand_lighting(skull: SkullField, curves, groove_ao, rad_sc
 
     # Fast separable 3x3x3 box blur for smooth continuous volumetric hair density
     for ax in range(3):
-        pad_w = [(1, 1) if a == ax else (0, 0) for a in range(3)]
-        gp = np.pad(grid, pad_w, mode="edge")
-        if ax == 0:
-            grid = 0.25 * gp[:-2, :, :] + 0.50 * gp[1:-1, :, :] + 0.25 * gp[2:, :, :]
-        elif ax == 1:
-            grid = 0.25 * gp[:, :-2, :] + 0.50 * gp[:, 1:-1, :] + 0.25 * gp[:, 2:, :]
-        else:
-            grid = 0.25 * gp[:, :, :-2] + 0.50 * gp[:, :, 1:-1] + 0.25 * gp[:, :, 2:]
+        gp = np.pad(np.moveaxis(grid, ax, 0), [(1, 1), (0, 0), (0, 0)], mode='edge')
+        grid = np.moveaxis(0.25 * gp[:-2] + 0.50 * gp[1:-1] + 0.25 * gp[2:], 0, ax)
 
     # Normalize voxel optical density by 90th-percentile occupied lock density so Beer-Lambert tau is 100% scale- & count-invariant!
     occ = grid[grid > 1e-5]
@@ -467,7 +461,14 @@ def bake_volumetric_strand_lighting(skull: SkullField, curves, groove_ao, rad_sc
             t_cm = st * step_cm * ((st / n_steps) ** 0.25)
             q = pts_flat + ldir[None, :] * t_cm
             qi = ((q - p_min) / vox_size).astype(np.int32)
-            valid = (qi[:, 0] >= 0) & (qi[:, 0] < ng) & (qi[:, 1] >= 0) & (qi[:, 1] < ng) & (qi[:, 2] >= 0) & (qi[:, 2] < ng)
+            valid = (
+                (qi[:, 0] >= 0)
+                & (qi[:, 0] < ng)
+                & (qi[:, 1] >= 0)
+                & (qi[:, 1] < ng)
+                & (qi[:, 2] >= 0)
+                & (qi[:, 2] < ng)
+            )
             if valid.any():
                 qv = qi[valid]
                 tau[valid] += dens[qv[:, 0], qv[:, 1], qv[:, 2]] * float(step_cm)
@@ -480,16 +481,16 @@ def bake_volumetric_strand_lighting(skull: SkullField, curves, groove_ao, rad_sc
     d_head, _ = skull.head_tree.query(probe_head, workers=-1)
     head_occ = smoothstep(0.15, 1.35, d_head)
 
-    sigma_k = 0.34 if kind == "hair" else 0.72
-    sigma_s = 0.22 if kind == "hair" else 0.48
-    t_key_vol = march_dir([-0.98, 0.88, 1.06], 8.0 if kind == "hair" else 2.6, 14, sigma_k) * (0.24 + 0.76 * head_occ)
-    t_sky_vol = 0.62 * march_dir([0.08, 0.92, 0.38], 6.5 if kind == "hair" else 2.2, 10, sigma_s) + 0.38 * march_dir(
-        [0.82, 0.68, 0.45], 6.5 if kind == "hair" else 2.2, 10, sigma_s
+    sigma_k = 0.34 if kind == 'hair' else 0.72
+    sigma_s = 0.22 if kind == 'hair' else 0.48
+    t_key_vol = march_dir([-0.98, 0.88, 1.06], 8.0 if kind == 'hair' else 2.6, 14, sigma_k) * (0.24 + 0.76 * head_occ)
+    t_sky_vol = 0.62 * march_dir([0.08, 0.92, 0.38], 6.5 if kind == 'hair' else 2.2, 10, sigma_s) + 0.38 * march_dir(
+        [0.82, 0.68, 0.45], 6.5 if kind == 'hair' else 2.2, 10, sigma_s
     )
 
     # Root scalp/skin grounding AO (softly darkens very base 0..3 mm at scalp/parting crevices without black bands!)
     s_vals = np.linspace(0.0, 1.0, k_pts)[None, :]
-    root_ao = (0.76 if kind == "hair" else 0.68) + (0.24 if kind == "hair" else 0.32) * smoothstep(0.0, 0.18, s_vals)
+    root_ao = (0.76 if kind == 'hair' else 0.68) + (0.24 if kind == 'hair' else 0.32) * smoothstep(0.0, 0.18, s_vals)
     g_ao = groove_ao if groove_ao.ndim == 2 else np.broadcast_to(groove_ao[:, None], (n_s, k_pts))
 
     t_key = np.clip(t_key_vol.reshape(n_s, k_pts) * (0.14 + 0.86 * g_ao) * root_ao, 0.04, 1.0).astype(np.float32)

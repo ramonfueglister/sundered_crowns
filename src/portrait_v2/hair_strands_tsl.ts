@@ -156,7 +156,7 @@ export function createHairStrandRig(
   const T = normalize(T_base.add(nLockW.mul(strandId.sub(0.5).mul(0.068))));
   const fiberLum = float(0.68).add(strandId.mul(0.54));
   const warmShift = vec3(
-    float(1.0).add(strandId.sub(0.5).mul(0.10)),
+    float(1.0).add(strandId.sub(0.5).mul(0.1)),
     float(1.0).add(strandId.sub(0.5).mul(0.04)),
     float(1.0).sub(strandId.sub(0.5).mul(0.09)),
   );
@@ -164,7 +164,7 @@ export function createHairStrandRig(
 
   const effGrey = clamp(uGreyRatio.add(uTempleSilver.mul(rootSilverZone)), float(0.0), float(0.95));
   const greyThresh = float(1.0).sub(effGrey);
-  const isSilver = smoothstep(greyThresh.sub(0.10), greyThresh.add(0.10), strandId).mul(
+  const isSilver = smoothstep(greyThresh.sub(0.1), greyThresh.add(0.1), strandId).mul(
     smoothstep(float(0.0), float(0.025), effGrey),
   );
   const silverCol = vec3(0.41, 0.365, 0.295).mul(float(0.62).add(strandId.mul(0.48)));
@@ -178,7 +178,7 @@ export function createHairStrandRig(
 
   const creviceAO = pow(smoothstep(float(0.06), float(0.78), tSky), float(1.65));
   const lumPig = dot(hairCol, vec3(0.299, 0.587, 0.114));
-  const lightHair = smoothstep(float(0.05), float(0.30), lumPig);
+  const lightHair = smoothstep(float(0.05), float(0.3), lumPig);
   const multiTint = pow(max(hairCol, vec3(0.004)), vec3(1.16)).mul(float(0.52).add(lightHair.mul(0.36)));
   const deepCrevice = hairCol.mul(mix(vec3(0.06, 0.045, 0.04), vec3(0.12, 0.105, 0.09), lightHair));
   const bodyScatterCol = mix(deepCrevice, hairCol, creviceAO);
@@ -204,9 +204,9 @@ export function createHairStrandRig(
     const azFront = saturate(cosPhi.mul(0.5).add(0.5));
 
     // Zinke Dual-Scattering diffuse direct + crevice-gated multi-scatter body
-    const normTrans = smoothstep(float(0.04), float(0.80), trans);
+    const normTrans = smoothstep(float(0.04), float(0.8), trans);
     const singleVis = pow(normTrans, mix(float(1.12), float(0.72), lightHair));
-    const multiBand = pow(normTrans, mix(float(0.60), float(0.44), lightHair))
+    const multiBand = pow(normTrans, mix(float(0.6), float(0.44), lightHair))
       .mul(float(1.0).sub(normTrans.mul(0.45)))
       .mul(pow(creviceAO, float(1.45)));
     const diffDirect = bodyScatterCol.mul(mix(cosThetaL, lockForm, float(0.38))).mul(singleVis);
@@ -214,10 +214,14 @@ export function createHairStrandRig(
 
     // Dielectric Bravais Fresnel (IOR 1.55 -> f0 = 0.0465) on uncolored primary cuticle R lobe
     const roughR = clamp(uRoughR.mul(0.72), float(0.095), float(0.22));
-    const dR = sinThetaH.add(0.040).div(roughR);
+    const dR = sinThetaH.add(0.04).div(roughR);
     const mR = exp(dR.mul(dR).negate());
     const cosHalf = sqrt(saturate(float(0.5).add(dot(L, V).mul(0.5))));
-    const fresnelR = float(0.0465).add(pow(float(1.0).sub(cosHalf), float(5.0)).mul(0.9535).mul(clamp(uSheen.mul(1.8), float(0.18), float(1.0))));
+    const fresnelR = float(0.0465).add(
+      pow(float(1.0).sub(cosHalf), float(5.0))
+        .mul(0.9535)
+        .mul(clamp(uSheen.mul(1.8), float(0.18), float(1.0))),
+    );
     const specR = lCol
       .mul(mR)
       .mul(pow(azFront, float(1.45)))
@@ -229,7 +233,7 @@ export function createHairStrandRig(
       .mul(pow(trans, float(0.88)));
 
     // Chiang TRT internal cortical bounce with dual azimuthal caustic glint
-    const dTRT = sinThetaH.sub(0.075).div(roughR.mul(1.90));
+    const dTRT = sinThetaH.sub(0.075).div(roughR.mul(1.9));
     const mTRT = exp(dTRT.mul(dTRT).negate());
     const glint = float(0.34).add(pow(azFront, float(2.2)).mul(0.66));
     const specTRT = transTRT
@@ -243,7 +247,7 @@ export function createHairStrandRig(
       .mul(pow(trans, float(0.92)));
 
     // Chiang TT physical Beer-Lambert forward transmission
-    const dTT = sinThetaH.sub(0.020).div(roughR.mul(1.25));
+    const dTT = sinThetaH.sub(0.02).div(roughR.mul(1.25));
     const mTT = exp(dTT.mul(dTT).negate());
     const azTT = pow(saturate(cosPhi.negate()), float(2.4));
     const specTT = transTT
@@ -252,7 +256,7 @@ export function createHairStrandRig(
       .mul(azTT)
       .mul(ttBoost)
       .mul(clamp(uSheen, float(0.0), float(1.15)))
-      .mul(float(0.30).add(trans.mul(0.70)));
+      .mul(float(0.3).add(trans.mul(0.7)));
 
     return diffDirect.add(diffMulti).add(specR).add(specTRT).add(specTT).mul(lInt);
   };
@@ -260,12 +264,14 @@ export function createHairStrandRig(
   const rimCrevGate = pow(creviceAO, float(1.45));
   const rimGate = smoothstep(float(-0.12), float(0.45), dot(nLockW, uRimDir)).mul(rimCrevGate);
   const kickerGate = smoothstep(float(-0.12), float(0.45), dot(nLockW, uKickerDir)).mul(rimCrevGate);
-  const litKey = evalChiang(uKeyDir, [1.0, 0.91, 0.80], 2.22, tKey, 0.14);
+  const litKey = evalChiang(uKeyDir, [1.0, 0.91, 0.8], 2.22, tKey, 0.14);
   const litFill = evalChiang(uFillDir, [0.66, 0.79, 0.96], 0.44, tSky, 0.04);
   const litRim = evalChiang(uRimDir, [1.0, 0.85, 0.66], 1.48, mix(tSky, float(1.0), float(0.06)), 0.65).mul(rimGate);
-  const litKicker = evalChiang(uKickerDir, [0.74, 0.84, 0.96], 0.74, mix(tSky, float(1.0), float(0.05)), 0.42).mul(kickerGate);
+  const litKicker = evalChiang(uKickerDir, [0.74, 0.84, 0.96], 0.74, mix(tSky, float(1.0), float(0.05)), 0.42).mul(
+    kickerGate,
+  );
   const ambient = bodyScatterCol
-    .mul(vec3(0.78, 0.82, 0.90))
+    .mul(vec3(0.78, 0.82, 0.9))
     .mul(float(0.015).add(creviceAO.mul(mix(float(0.09), float(0.16), lightHair))));
 
   const colorOut = litKey.add(litFill).add(litRim).add(litKicker).add(ambient);
@@ -289,7 +295,7 @@ export function createHairStrandRig(
     uTempleSilver.value = look.templeSilver ?? 0.0;
     uRoughR.value = look.roughR ?? 0.15;
     uSheen.value = sh;
-    uLockNrmMix.value = sh < 0.2 ? 0.10 : sh < 0.5 ? 0.28 : 0.34;
+    uLockNrmMix.value = sh < 0.2 ? 0.1 : sh < 0.5 ? 0.28 : 0.34;
     uDomWeight.value = sh < 0.2 ? 0.35 : sh < 0.5 ? 0.95 : 1.0;
     uCamLocal.value.copy(camLocalPos);
   };

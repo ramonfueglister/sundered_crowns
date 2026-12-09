@@ -74,19 +74,19 @@ def subdivide_quads_once(v, quads, attrs_list):
     return v_out, new_quads, a_out
 
 
-def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_drop_deg=None):
+def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex='male', x_scale=1.0, arm_drop_deg=None):
     """Loads CC0 human body, lowers A-pose arms into CK3 portrait pose, welds cylindrical neck to ICT, and drapes smooth cloth carrier."""
-    is_f = sex == "female"
+    is_f = sex == 'female'
     if arm_drop_deg is None:
         arm_drop_deg = 25.0 if is_f else 27.5
 
     vs, qs = [], []
     with open(obj_path) as f:
         for ln in f:
-            if ln.startswith("v "):
+            if ln.startswith('v '):
                 vs.append([float(t) * 10.0 for t in ln.split()[1:4]])
-            elif ln.startswith("f "):
-                idx = [int(t.split("/")[0]) - 1 for t in ln.split()[1:]]
+            elif ln.startswith('f '):
+                idx = [int(t.split('/')[0]) - 1 for t in ln.split()[1:]]
                 if len(idx) == 4:
                     qs.append(idx)
                 elif len(idx) == 3:
@@ -105,7 +105,12 @@ def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_
     v[:, 2] = (v[:, 2] - c_cc0[2]) * (0.98 if is_f else 0.95) + c_ict[2]
     # Align front lower-neck throat Z directly onto ICT's front throat Z (eliminates +3 cm submental/pelican chest shelf!)
     cc0_front = (np.abs(v[:, 0]) < 2.2) & (v[:, 1] > -14.2) & (v[:, 1] < -12.4) & (v[:, 2] > 0.0)
-    ict_front = (np.abs(ict_skin_pts[:, 0]) < 2.2) & (ict_skin_pts[:, 1] > -14.2) & (ict_skin_pts[:, 1] < -12.4) & (ict_skin_pts[:, 2] > 0.0)
+    ict_front = (
+        (np.abs(ict_skin_pts[:, 0]) < 2.2)
+        & (ict_skin_pts[:, 1] > -14.2)
+        & (ict_skin_pts[:, 1] < -12.4)
+        & (ict_skin_pts[:, 2] > 0.0)
+    )
     if cc0_front.any() and ict_front.any():
         v[:, 2] += float(np.median(ict_skin_pts[ict_front, 2]) - np.median(v[cc0_front, 2])) + 0.15
 
@@ -120,7 +125,11 @@ def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_
     eb = np.array(eb, dtype=np.int32)
     deg = np.bincount(ea, minlength=len(v)).astype(np.float64) + 1e-8
 
-    fix_torso = (np.abs(v[:, 0]) < 10.6 * x_scale) | ((np.abs(v[:, 0]) < 12.2 * x_scale) & (v[:, 1] < -22.0)) | (v[:, 1] > -12.8)
+    fix_torso = (
+        (np.abs(v[:, 0]) < 10.6 * x_scale)
+        | ((np.abs(v[:, 0]) < 12.2 * x_scale) & (v[:, 1] < -22.0))
+        | (v[:, 1] > -12.8)
+    )
     fix_l = (v[:, 0] < -27.5 * x_scale) & (v[:, 1] < -14.0)
     fix_r = (v[:, 0] > 27.5 * x_scale) & (v[:, 1] < -14.0)
     wl = np.where(fix_l, 1.0, 0.0)
@@ -140,7 +149,7 @@ def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_
     for sx, wa in [(-1.0, rot_l), (1.0, rot_r)]:
         piv = np.array([sx * piv_x, piv_y, piv_z])
         ang_z = -sx * np.radians(arm_drop_deg) * wa
-        ang_x = np.radians(7.0) * (wa ** 1.3)
+        ang_x = np.radians(7.0) * (wa**1.3)
         cz, sz = np.cos(ang_z), np.sin(ang_z)
         cx, sx_r = np.cos(ang_x), np.sin(ang_x)
         rel = v - piv
@@ -166,7 +175,9 @@ def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_
     r_neck_cyl = np.hypot(v_sub[:, 0], v_sub[:, 2] + 1.35)
     weld_w = smoothstep(-16.0, -11.6, v_sub[:, 1]) * smoothstep(8.5, 6.2, r_neck_cyl)
     weld_idx = np.where(weld_w > 1e-3)[0]
-    ict_cyl = ict_skin_pts[(ict_skin_pts[:, 1] < -7.0) & (ict_skin_pts[:, 1] > -16.6) & (np.abs(ict_skin_pts[:, 0]) < 7.2)]
+    ict_cyl = ict_skin_pts[
+        (ict_skin_pts[:, 1] < -7.0) & (ict_skin_pts[:, 1] > -16.6) & (np.abs(ict_skin_pts[:, 0]) < 7.2)
+    ]
     ict_cyl_tree = cKDTree(ict_cyl)
     if len(weld_idx) > 0:
         _, ii_w = ict_cyl_tree.query(v_sub[weld_idx])
@@ -193,7 +204,9 @@ def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_
     flesh_zone = smoothstep(-11.8, -14.8, v_hi[:, 1]) * smoothstep(-37.8, -34.5, v_hi[:, 1])
     n0 = compute_normals(v_flesh, tri_arr).astype(np.float64)
     for _ in range(8):
-        avg = np.column_stack([np.bincount(ea2, weights=v_flesh[:, c][eb2], minlength=len(v_hi)) / deg2 for c in range(3)])
+        avg = np.column_stack(
+            [np.bincount(ea2, weights=v_flesh[:, c][eb2], minlength=len(v_hi)) / deg2 for c in range(3)]
+        )
         v_flesh = v_flesh * (1.0 - 0.36 * flesh_zone[:, None]) + avg * (0.36 * flesh_zone[:, None])
     v_flesh += n0 * (0.08 * flesh_zone)[:, None]
 
@@ -205,35 +218,37 @@ def load_posed_cc0_carrier(obj_path, ict_skin_pts, sex="male", x_scale=1.0, arm_
     v_cloth = v_flesh + body_nrm * (0.24 + sleeve_pad)[:, None]
     cloth_zone = smoothstep(-11.8, -14.6, v_flesh[:, 1]) * smoothstep(-37.6, -33.8, v_flesh[:, 1])
     for _ in range(28):
-        avg = np.column_stack([np.bincount(ea2, weights=v_cloth[:, c][eb2], minlength=len(v_flesh)) / deg2 for c in range(3)])
+        avg = np.column_stack(
+            [np.bincount(ea2, weights=v_cloth[:, c][eb2], minlength=len(v_flesh)) / deg2 for c in range(3)]
+        )
         v_cloth = v_cloth * (1.0 - 0.52 * cloth_zone[:, None]) + avg * (0.52 * cloth_zone[:, None])
         pen = ((v_cloth - v_flesh) * body_nrm).sum(axis=-1)
         v_cloth += body_nrm * np.maximum(0.0, min_cloth_off - pen)[:, None]
 
     cloth_nrm = compute_normals(v_cloth, tri_arr).astype(np.float64)
     return {
-        "sex": sex,
-        "body_pos": v_flesh,
-        "body_nrm": body_nrm,
-        "cloth_pos": v_cloth,
-        "cloth_nrm": cloth_nrm,
-        "quads": q_hi,
-        "tris": tri_arr.reshape(-1, 3),
-        "w_arm": warm_hi,
-        "w_arm_signed": wasign_hi,
-        "ea": ea2,
-        "eb": eb2,
-        "deg": deg2,
+        'sex': sex,
+        'body_pos': v_flesh,
+        'body_nrm': body_nrm,
+        'cloth_pos': v_cloth,
+        'cloth_nrm': cloth_nrm,
+        'quads': q_hi,
+        'tris': tri_arr.reshape(-1, 3),
+        'w_arm': warm_hi,
+        'w_arm_signed': wasign_hi,
+        'ea': ea2,
+        'eb': eb2,
+        'deg': deg2,
     }
 
 
 def build_cape_carrier(carrier, extra_offset_cm=0.52, bridge_iters=42):
     """Builds a true 3D draped mantle/cape/shawl mesh directly over `carrier` (eliminates 100% of polar shoulder singularities!)."""
-    cp = carrier["cloth_pos"]
-    cn = carrier["cloth_nrm"]
-    wa = carrier["w_arm"]
-    ea, eb, deg = carrier["ea"], carrier["eb"], carrier["deg"]
-    tri_arr = carrier["tris"].ravel()
+    cp = carrier['cloth_pos']
+    cn = carrier['cloth_nrm']
+    wa = carrier['w_arm']
+    ea, eb, deg = carrier['ea'], carrier['eb'], carrier['deg']
+    tri_arr = carrier['tris'].ravel()
 
     # Bridge outward across armpit & bicep grooves so heavy royal mantles/houppelandes drape in smooth noble folds!
     armpit_fill = np.exp(-(((wa - 0.22) / 0.18) ** 2)) * smoothstep(-16.0, -25.0, cp[:, 1])
@@ -253,19 +268,19 @@ def build_cape_carrier(carrier, extra_offset_cm=0.52, bridge_iters=42):
 
     cape_nrm = compute_normals(v_cape, tri_arr).astype(np.float64)
     return {
-        "sex": carrier["sex"],
-        "body_pos": cp,
-        "body_nrm": cn,
-        "cloth_pos": v_cape,
-        "cloth_nrm": cape_nrm,
-        "quads": carrier["quads"],
-        "tris": carrier["tris"],
+        'sex': carrier['sex'],
+        'body_pos': cp,
+        'body_nrm': cn,
+        'cloth_pos': v_cape,
+        'cloth_nrm': cape_nrm,
+        'quads': carrier['quads'],
+        'tris': carrier['tris'],
         # Zero sleeve seam split: mantles & shawls wrap continuously across chest, shoulders & arms!
-        "w_arm": np.zeros_like(wa),
-        "w_arm_signed": carrier["w_arm_signed"],
-        "ea": ea,
-        "eb": eb,
-        "deg": deg,
+        'w_arm': np.zeros_like(wa),
+        'w_arm_signed': carrier['w_arm_signed'],
+        'ea': ea,
+        'eb': eb,
+        'deg': deg,
     }
 
 
@@ -290,10 +305,10 @@ def cut_tailored_garment(
     horiz_pleat_amp=0.0,
 ):
     """Cuts a tailored 3D garment with boundary polyline fairing & SPLIT-VERTEX turned-under 3D hems (ZERO black normal inversion!)."""
-    base_p = carrier["cloth_pos"]
-    base_n = carrier["cloth_nrm"]
-    w_arm = carrier["w_arm"]
-    tris = carrier["tris"]
+    base_p = carrier['cloth_pos']
+    base_n = carrier['cloth_nrm']
+    w_arm = carrier['w_arm']
+    tris = carrier['tris']
 
     rng = np.random.default_rng(fold_seed)
     ph1, ph2 = rng.uniform(0, 6.28, 2)
@@ -301,22 +316,29 @@ def cut_tailored_garment(
     drop = smoothstep(-15.6, -24.0, base_p[:, 1])
     sil_keep = 1.0 - 0.55 * smoothstep(0.45, 0.82, np.abs(base_n[:, 0])) * smoothstep(-21.5, -15.0, base_p[:, 1])
     # Sculpted medieval cloth tension & gravity drape folds (kills smooth stretchy neoprene look!)
-    raw_hang = 0.58 * np.sin(th * 7.0 + ph1 + 0.08 * base_p[:, 1]) + 0.42 * np.cos(th * 11.0 + ph2 - 0.06 * base_p[:, 1])
+    raw_hang = 0.58 * np.sin(th * 7.0 + ph1 + 0.08 * base_p[:, 1]) + 0.42 * np.cos(
+        th * 11.0 + ph2 - 0.06 * base_p[:, 1]
+    )
     hang_f = (np.sign(raw_hang) * (np.abs(raw_hang) ** 0.78)) * drop * sil_keep
     # Diagonal pectoral-to-armpit pull creases radiating from front armscye (±11.5, -20.5) toward chest & down inner sleeves!
     front_chest = smoothstep(-1.5, 2.8, base_p[:, 2]) * smoothstep(-15.2, -19.5, base_p[:, 1])
     diag_coord = np.abs(base_p[:, 0]) * 0.62 + (base_p[:, 1] + 20.5) * 0.85
     armpit_zone = np.exp(-(((w_arm - 0.17) / 0.13) ** 2)) * front_chest
     arm_creases = 0.78 * armpit_zone * (0.5 + 0.5 * np.sin(diag_coord * 1.55 + ph1)) ** 1.25
-    sleeve_gathers = 0.44 * smoothstep(0.22, 0.48, w_arm) * smoothstep(-20.0, -27.0, base_p[:, 1]) * np.sin(base_p[:, 1] * 1.25 + ph2)
+    sleeve_gathers = (
+        0.44
+        * smoothstep(0.22, 0.48, w_arm)
+        * smoothstep(-20.0, -27.0, base_p[:, 1])
+        * np.sin(base_p[:, 1] * 1.25 + ph2)
+    )
     h_wave = np.sin(base_p[:, 1] * 2.10 + 0.55 * np.sin(th * 2.0 + 0.4)) + 0.50 * np.cos(base_p[:, 1] * 3.6 - th * 1.0)
     h_pleats = horiz_pleat_amp * (0.52 + 0.48 * h_wave)
 
     f_wave = hang_f + arm_creases + sleeve_gathers
     disp = offset_cm + fold_amp * (0.52 + 0.48 * f_wave) + h_pleats
     p_out = base_p + base_n * disp[:, None]
-    pen = ((p_out - carrier["body_pos"]) * carrier["body_nrm"]).sum(axis=-1)
-    p_out += carrier["body_nrm"] * np.maximum(0.0, 0.15 - pen)[:, None]
+    pen = ((p_out - carrier['body_pos']) * carrier['body_nrm']).sum(axis=-1)
+    p_out += carrier['body_nrm'] * np.maximum(0.0, 0.15 - pen)[:, None]
 
     f_val = np.minimum(keep_fn(base_p, w_arm), base_p[:, 1] - y_bot)
     p_snap = p_out.copy()
@@ -344,7 +366,10 @@ def cut_tailored_garment(
     # Filter out any collapsed/sliver snapped triangles so WebGPU dpdx/dpdy normalMap tangents NEVER produce 0/0 NaN black pixels!
     if len(active_tris) > 0:
         tri_area2 = np.linalg.norm(
-            np.cross(p_snap[active_tris[:, 1]] - p_snap[active_tris[:, 0]], p_snap[active_tris[:, 2]] - p_snap[active_tris[:, 0]]),
+            np.cross(
+                p_snap[active_tris[:, 1]] - p_snap[active_tris[:, 0]],
+                p_snap[active_tris[:, 2]] - p_snap[active_tris[:, 0]],
+            ),
             axis=-1,
         )
         active_tris = active_tris[tri_area2 > 4e-3]
@@ -354,10 +379,10 @@ def cut_tailored_garment(
     rm[used] = np.arange(len(used), dtype=np.int32)
     g_pos = p_snap[used].copy()
     g_nrm_base = base_n[used]
-    g_body_p = carrier["body_pos"][used]
-    g_body_n = carrier["body_nrm"][used]
+    g_body_p = carrier['body_pos'][used]
+    g_body_n = carrier['body_nrm'][used]
     g_warm = w_arm[used]
-    g_wasign = carrier["w_arm_signed"][used]
+    g_wasign = carrier['w_arm_signed'][used]
     g_tris = rm[active_tris]
 
     edge_cnt = {}
@@ -367,7 +392,11 @@ def cut_tailored_garment(
             key = (u_e, v_e) if u_e < v_e else (v_e, u_e)
             edge_cnt[key] = edge_cnt.get(key, 0) + 1
             dir_edges.append((u_e, v_e, key))
-    bnd = [(u_e, v_e) for u_e, v_e, k in dir_edges if edge_cnt[k] == 1 and 0.5 * (g_pos[u_e, 1] + g_pos[v_e, 1]) > y_bot + 0.7]
+    bnd = [
+        (u_e, v_e)
+        for u_e, v_e, k in dir_edges
+        if edge_cnt[k] == 1 and 0.5 * (g_pos[u_e, 1] + g_pos[v_e, 1]) > y_bot + 0.7
+    ]
     if bnd:
         bnd_adj = {}
         for u_e, v_e in bnd:
@@ -387,7 +416,9 @@ def cut_tailored_garment(
     g_uv = compute_garment_uvs(g_pos, g_warm, g_wasign, uv_scale=uv_scale)
     h_ao_wave = h_wave[used] * (0.38 if horiz_pleat_amp > 0.05 else 0.0)
     f_loc = f_wave[used] * (1.58 if fold_amp > 0.15 else 1.05) + h_ao_wave
-    armpit_dark = 1.0 - 0.52 * np.exp(-(((g_warm - 0.18) / 0.085) ** 2)) * smoothstep(-16.4, -23.2, g_pos[:, 1]) * smoothstep(3.8, -2.5, g_pos[:, 2])
+    armpit_dark = 1.0 - 0.52 * np.exp(-(((g_warm - 0.18) / 0.085) ** 2)) * smoothstep(
+        -16.4, -23.2, g_pos[:, 1]
+    ) * smoothstep(3.8, -2.5, g_pos[:, 2])
     min_ao_y = 0.26 + 0.22 * smoothstep(-19.5, -15.2, g_pos[:, 1])
     g_ao = np.clip((0.81 + 0.34 * f_loc) * armpit_dark, min_ao_y, 1.0).astype(np.float32)
 

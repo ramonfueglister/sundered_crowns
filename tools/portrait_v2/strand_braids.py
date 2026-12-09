@@ -80,7 +80,7 @@ def synthesize_3strand_braid_fibers(
     ang_fib = r_ang + s_loc * twist_rate
     ca, sa = np.cos(ang_fib), np.sin(ang_fib)
     fib_side = ca * r_mag * taper * 1.08
-    fib_out = sa * r_mag * taper * 0.82 + np.where(is_fly, 0.24, 0.0)[:, None] * (s_loc ** 1.2)
+    fib_out = sa * r_mag * taper * 0.82 + np.where(is_fly, 0.24, 0.0)[:, None] * (s_loc**1.2)
 
     curves = c_pos + c_side * (weave_side + fib_side)[..., None] + c_out * (weave_out + fib_out)[..., None]
 

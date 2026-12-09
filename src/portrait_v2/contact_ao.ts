@@ -46,7 +46,8 @@ export function sampleAoGrid(
     const c00 = grid[base]! + (grid[base + 1]! - grid[base]!) * tx;
     const c10 = grid[base + strideY]! + (grid[base + strideY + 1]! - grid[base + strideY]!) * tx;
     const c01 = grid[base + strideZ]! + (grid[base + strideZ + 1]! - grid[base + strideZ]!) * tx;
-    const c11 = grid[base + strideZ + strideY]! + (grid[base + strideZ + strideY + 1]! - grid[base + strideZ + strideY]!) * tx;
+    const c11 =
+      grid[base + strideZ + strideY]! + (grid[base + strideZ + strideY + 1]! - grid[base + strideZ + strideY]!) * tx;
     const d = (c00 + (c10 - c00) * ty) * (1 - tz) + (c01 + (c11 - c01) * ty) * tz;
     const shade = 1 - (1 - Math.exp(-d * 0.45)) * strength;
     const oi = i * stride + offset;
@@ -55,11 +56,7 @@ export function sampleAoGrid(
 }
 
 /** Populates a 3D contact-AO voxel grid with omnidirectional contact + directional -keyDirLocal penumbra (< 0.4 ms!). */
-export function buildContactAoGrid(
-  attachments: AoOccluderSource[],
-  keyDirLocal: Vector3,
-  grid: Float32Array,
-): void {
+export function buildContactAoGrid(attachments: AoOccluderSource[], keyDirLocal: Vector3, grid: Float32Array): void {
   grid.fill(0);
   if (attachments.length === 0) return;
   const strideY = AO_NX;
@@ -97,7 +94,12 @@ export function buildContactAoGrid(
       const dz = cz - pz;
       const dl = Math.hypot(dx, dy, dz) || 1;
       const push = isCrown ? 0.011 : isBeard ? 0.005 : 0.0085;
-      splat(px + (dx / dl) * push, py + (dy / dl) * push - (isBeard ? 0.003 : 0.009), pz + (dz / dl) * push, baseW * 0.55);
+      splat(
+        px + (dx / dl) * push,
+        py + (dy / dl) * push - (isBeard ? 0.003 : 0.009),
+        pz + (dz / dl) * push,
+        baseW * 0.55,
+      );
       if (!isBeard) {
         splat(px - keyDirLocal.x * 0.008, py - keyDirLocal.y * 0.008, pz - keyDirLocal.z * 0.008, baseW * 0.45);
         splat(px - keyDirLocal.x * 0.018, py - keyDirLocal.y * 0.018, pz - keyDirLocal.z * 0.018, baseW * 0.35);
@@ -169,7 +171,8 @@ export function buildScalpFollicleDensity(
     const c00 = grid[base]! + (grid[base + 1]! - grid[base]!) * tx;
     const c10 = grid[base + strideY]! + (grid[base + strideY + 1]! - grid[base + strideY]!) * tx;
     const c01 = grid[base + strideZ]! + (grid[base + strideZ + 1]! - grid[base + strideZ]!) * tx;
-    const c11 = grid[base + strideZ + strideY]! + (grid[base + strideZ + strideY + 1]! - grid[base + strideZ + strideY]!) * tx;
+    const c11 =
+      grid[base + strideZ + strideY]! + (grid[base + strideZ + strideY + 1]! - grid[base + strideZ + strideY]!) * tx;
     const d = (c00 + (c10 - c00) * ty) * (1 - tz) + (c01 + (c11 - c01) * ty) * tz;
     const t = Math.min(1, Math.max(0, (d - 32) / 65));
     outDensity[i] = t * t * (3 - 2 * t) * fhGate;

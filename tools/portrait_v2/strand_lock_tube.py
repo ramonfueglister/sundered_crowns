@@ -31,7 +31,7 @@ def resample_catmull_rom(pts, k_out):
 
     out = np.zeros((k_out, 3), dtype=np.float64)
     for qi, u in enumerate(u_q):
-        seg = int(np.clip(np.searchsorted(u_nodes, u, side="right") - 1, 0, m - 2))
+        seg = int(np.clip(np.searchsorted(u_nodes, u, side='right') - 1, 0, m - 2))
         denom = max(u_nodes[seg + 1] - u_nodes[seg], 1e-8)
         t = np.clip((u - u_nodes[seg]) / denom, 0.0, 1.0)
         p0, p1, p2, p3 = p_ext[seg], p_ext[seg + 1], p_ext[seg + 2], p_ext[seg + 3]
@@ -96,7 +96,7 @@ def synthesize_lock_tube(
     sub_ph = float(rng.uniform(0.0, 2.0 * np.pi))
     u_raw = np.sign(r_u) * (np.abs(r_u) ** 0.88)
     u_f = np.clip(u_raw - 0.055 * np.sin(np.pi * u_raw * m_sub + sub_ph), -1.0, 1.0)
-    v_f = -0.24 + 1.24 * (r_v ** 0.80)
+    v_f = -0.24 + 1.24 * (r_v**0.80)
     sub_idx = np.clip(((u_f + 1.0) * 0.5 * m_sub).astype(np.int32), 0, m_sub - 1)
     sub_tip_jit = rng.uniform(-0.11, 0.05, m_sub)[sub_idx]
     sub_tone_jit = rng.uniform(-0.14, 0.14, m_sub)[sub_idx]
@@ -125,16 +125,16 @@ def synthesize_lock_tube(
     sub_ridge_h = 0.065 * np.cos(sub_phase_s) * smoothstep(0.06, 0.30, s)
     micro_wave_s = curl_amp_cm * np.sin(s * 10.5 + wave_ph + u_f[:, None] * 0.75) * smoothstep(0.10, 0.42, s)
     micro_wave_o = curl_amp_cm * 0.58 * np.cos(s * 10.5 + wave_ph) * smoothstep(0.10, 0.42, s)
-    fly_lift = np.where(is_fly, 1.0, 0.0)[:, None] * (0.28 * (s ** 1.15) + 0.09 * np.sin(s * 9.0 + idx_k[:, None]))
+    fly_lift = np.where(is_fly, 1.0, 0.0)[:, None] * (0.28 * (s**1.15) + 0.09 * np.sin(s * 9.0 + idx_k[:, None]))
     off_side = u_rot * (0.5 * width_cm * w_jit) * w_env * np.where(is_fly, 1.35, 1.0)[:, None] + micro_wave_s
     off_out = (
-        ((v_rot + sub_ridge_h - arch_drop * smoothstep(0.08, 0.38, s) * (u_rot ** 2)) * thick_cm * t_env)
+        ((v_rot + sub_ridge_h - arch_drop * smoothstep(0.08, 0.38, s) * (u_rot**2)) * thick_cm * t_env)
         + fly_lift
         + micro_wave_o
     )
 
     # Stagger sub-clump & fiber tip lengths (`0.70..1.04`) so every lock tapers into multi-stranded feathered V-wisps!
-    tip_stagger = np.clip(0.97 - 0.14 * (u_f ** 2) + sub_tip_jit + rng.uniform(-0.07, 0.04, n_fibers), 0.68, 1.04)
+    tip_stagger = np.clip(0.97 - 0.14 * (u_f**2) + sub_tip_jit + rng.uniform(-0.07, 0.04, n_fibers), 0.68, 1.04)
     s_eval = s * tip_stagger[:, None]
     idx0 = np.clip(np.floor(s_eval * (k_pts - 1)).astype(np.int32), 0, k_pts - 2)
     fr = np.clip(s_eval * (k_pts - 1) - idx0, 0.0, 1.0)[..., None]
@@ -149,13 +149,15 @@ def synthesize_lock_tube(
     v_top = np.clip((v_rot + 0.24) / 1.24, 0.0, 1.0)
     sep_ramp = 0.58 + 0.42 * smoothstep(0.03, 0.26, s)
     sub_slope = 0.34 * np.sin(sub_phase_s) * (0.45 + 0.55 * smoothstep(0.04, 0.22, s))
-    lock_nrms = o_interp * (0.46 + 0.56 * v_top)[..., None] + s_interp * (u_rot * 0.94 * sep_ramp + sub_slope)[..., None]
+    lock_nrms = (
+        o_interp * (0.46 + 0.56 * v_top)[..., None] + s_interp * (u_rot * 0.94 * sep_ramp + sub_slope)[..., None]
+    )
     lock_nrms /= np.linalg.norm(lock_nrms, axis=-1, keepdims=True) + 1e-8
 
-    flank_raw = (1.0 - 0.90 * np.clip(u_rot ** 2, 0.0, 1.0)) ** 1.60
+    flank_raw = (1.0 - 0.90 * np.clip(u_rot**2, 0.0, 1.0)) ** 1.60
     flank_ao = (1.0 - sep_ramp) * (0.52 + 0.48 * flank_raw) + sep_ramp * flank_raw
     sub_ao = 0.70 + 0.30 * (0.5 + 0.5 * np.cos(sub_phase_s))
-    depth_ao = 0.20 + 0.80 * (v_top ** 0.90)
+    depth_ao = 0.20 + 0.80 * (v_top**0.90)
     rad_xz = np.hypot(cp[:, 0], cp[:, 2] - 0.2)
     lap_r = np.zeros(k_pts, dtype=np.float64)
     if k_pts >= 5:
@@ -171,7 +173,9 @@ def synthesize_lock_tube(
     strand_id = np.clip(
         0.30 * lock_seed_val + 0.28 * sub_grad + 0.16 * (0.5 + sub_tone_jit) + 0.26 * rng.random(n_fibers), 0.0, 1.0
     ).astype(np.float32)
-    rad_scale = (rng.uniform(0.88, 1.16, n_fibers) * np.where(is_fly, 0.54, 1.0) * (0.76 + 0.28 * v_top[:, 1])).astype(np.float32)
+    rad_scale = (rng.uniform(0.88, 1.16, n_fibers) * np.where(is_fly, 0.54, 1.0) * (0.76 + 0.28 * v_top[:, 1])).astype(
+        np.float32
+    )
     return curves, lock_nrms, groove_ao, strand_id, rad_scale
 
 
@@ -230,14 +234,14 @@ def synthesize_flat_ribbon_lock(
     b_i /= np.linalg.norm(b_i, axis=-1, keepdims=True) + 1e-8
 
     sep_ramp = smoothstep(0.14, 0.42, s_eff)
-    taper_w = 1.0 - tip_taper * (s_eff ** 1.85)
+    taper_w = 1.0 - tip_taper * (s_eff**1.85)
     root_blend = 0.26 + 0.74 * smoothstep(0.0, 0.26, s_eff)
     sub_ph = u[:, None] * np.pi * 3.5 + (seed % 7) * 0.7
     sub_ridge = 0.5 + 0.5 * np.cos(sub_ph)
     lat_off = u[:, None] * (0.5 * width_cm) * taper_w * root_blend
     arch_off = (
         sep_lift_cm * sep_ramp
-        + v[:, None] * (0.5 * thick_cm) * (1.0 - 0.34 * (s_eff ** 2))
+        + v[:, None] * (0.5 * thick_cm) * (1.0 - 0.34 * (s_eff**2))
         + 0.06 * thick_cm * np.cos(sub_ph) * sep_ramp
         - arch_drop * (u[:, None] ** 2) * (0.30 + 0.70 * sep_ramp)
         - edge_tuck_cm * (u[:, None] ** 4) * sep_ramp
@@ -248,7 +252,9 @@ def synthesize_flat_ribbon_lock(
     fly_n = np.where(is_fly[:, None], rng.uniform(0.10, 0.38, n_fibers)[:, None] * smoothstep(0.25, 0.85, s_eff), 0.0)
     fly_b = np.where(is_fly[:, None], rng.normal(0.0, 0.18, n_fibers)[:, None] * smoothstep(0.25, 0.85, s_eff), 0.0)
 
-    curves = (c_i + (lat_off + curl_off + fly_b)[..., None] * b_i + (arch_off + fly_n)[..., None] * n_i).astype(np.float32)
+    curves = (c_i + (lat_off + curl_off + fly_b)[..., None] * b_i + (arch_off + fly_n)[..., None] * n_i).astype(
+        np.float32
+    )
 
     lock_nrms = n_i + (u[:, None] * 0.74 * sep_ramp + 0.24 * np.sin(sub_ph) * sep_ramp)[..., None] * b_i
     lock_nrms = (lock_nrms / (np.linalg.norm(lock_nrms, axis=-1, keepdims=True) + 1e-8)).astype(np.float32)
@@ -259,7 +265,7 @@ def synthesize_flat_ribbon_lock(
     root_ao = 0.36 + 0.64 * smoothstep(0.0, 0.34, s_eff)
     lock_jit = 0.92 + 0.14 * ((seed * 37 % 101) / 100.0)
     groove_ao = np.clip(
-        ridge_ao * layer_ao * root_ao * lock_ao_scale * lock_jit * (1.0 - 0.16 * (s_eff ** 3)),
+        ridge_ao * layer_ao * root_ao * lock_ao_scale * lock_jit * (1.0 - 0.16 * (s_eff**3)),
         0.14,
         1.0,
     ).astype(np.float32)
@@ -271,10 +277,7 @@ def synthesize_flat_ribbon_lock(
     ).astype(np.float32)
     edge_feather = 1.0 - 0.36 * smoothstep(0.74, 1.0, np.abs(u))
     rad_scale = (
-        rng.uniform(0.90, 1.14, n_fibers)
-        * edge_feather
-        * np.where(is_fly, 0.55, 1.0)
-        * (0.80 + 0.24 * (0.5 + 0.5 * v))
+        rng.uniform(0.90, 1.14, n_fibers) * edge_feather * np.where(is_fly, 0.55, 1.0) * (0.80 + 0.24 * (0.5 + 0.5 * v))
     ).astype(np.float32)
     return curves, lock_nrms, groove_ao, strand_id, rad_scale
 
@@ -286,7 +289,7 @@ def assemble_lock_groom(
     crown_clamp=False,
     min_clear_cm=0.14,
     part_x=None,
-    kind="hair",
+    kind='hair',
 ):
     """Merges a list of synthesized 3D Lock Tubes, runs collision & volumetric Beer-Lambert ray-marching, and packs `HST2` dict."""
     curves = np.concatenate([lk[0] for lk in lock_list], axis=0)
@@ -305,37 +308,41 @@ def assemble_lock_groom(
         in_part = np.exp(-(((r_x - part_x) / 0.45) ** 2)) * smoothstep(5.5, 8.2, r_y)
         groove_ao = np.clip(groove_ao * (1.0 - 0.30 * in_part[:, None] * (1.0 - smoothstep(0.0, 0.18, s))), 0.14, 1.0)
 
-    t_key, t_sky = bake_volumetric_strand_lighting(skull, curves, groove_ao, rad_scale, kind="hair" if kind == "hair" else "beard")
+    t_key, t_sky = bake_volumetric_strand_lighting(
+        skull, curves, groove_ao, rad_scale, kind='hair' if kind == 'hair' else 'beard'
+    )
     t_sky = t_sky.astype(np.float32)
     t_key = t_key.astype(np.float32)
 
     _, nn_root = skull.head_tree.query(curves[:, 0, :], workers=-1)
     bind_vi = skull.skin_vi[nn_root].astype(np.uint16)
-    silver_zone = compute_root_silver_zone(curves[:, 0, :], kind="beard" if kind == "beard" else "hair")
+    silver_zone = compute_root_silver_zone(curves[:, 0, :], kind='beard' if kind == 'beard' else 'hair')
 
     _, nn_tip = skull.head_tree.query(curves[:, -1, :], workers=-1)
     d_tip = np.linalg.norm(curves[:, -1, :] - skull.skin_pts[nn_tip], axis=-1)
-    track_decay = np.clip(1.0 - np.maximum(0.0, d_tip - 2.2) * 0.07, 0.38 if kind == "hair" else 0.96, 1.0).astype(np.float32)
+    track_decay = np.clip(1.0 - np.maximum(0.0, d_tip - 2.2) * 0.07, 0.38 if kind == 'hair' else 0.96, 1.0).astype(
+        np.float32
+    )
 
     return {
-        "kind": kind,
-        "curves": curves.astype(np.float32),
-        "lock_nrms": lock_nrms.astype(np.float32),
-        "t_key": t_key,
-        "t_sky": t_sky,
-        "bind_vi": bind_vi,
-        "strand_id": strand_id,
-        "rad_scale": rad_scale,
-        "track_decay": track_decay,
-        "silver_zone": silver_zone,
+        'kind': kind,
+        'curves': curves.astype(np.float32),
+        'lock_nrms': lock_nrms.astype(np.float32),
+        't_key': t_key,
+        't_sky': t_sky,
+        'bind_vi': bind_vi,
+        'strand_id': strand_id,
+        'rad_scale': rad_scale,
+        'track_decay': track_decay,
+        'silver_zone': silver_zone,
     }
 
 
-def build_3d_eyebrow_strands(skull: SkullField, brow_tris, ict_uv, brow_alpha_img, style="male"):
+def build_3d_eyebrow_strands(skull: SkullField, brow_tris, ict_uv, brow_alpha_img, style='male'):
     """Grows ~1,350 real 3D herringbone eyebrow hairs DIRECTLY on `submeshes['brows']` (`y in [3.9..6.6] cm`) weighted by
     `eyebrows.webp` alpha! Guarantees 100.0% exact sub-millimeter anatomical & FACS morph alignment!"""
-    is_fem = style == "female"
-    is_fierce = style == "warrior"
+    is_fem = style == 'female'
+    is_fierce = style == 'warrior'
     rng = np.random.default_rng(707 if is_fem else (808 if is_fierce else 909))
 
     v = skull.ict_pos
@@ -400,11 +407,18 @@ def build_3d_eyebrow_strands(skull: SkullField, brow_tris, ict_uv, brow_alpha_im
 
     # True anatomical herringbone brow hair flow converging onto `v = 0.5` ridge spine
     up_weight = 0.32 * (1.0 - smoothstep(0.0, 0.30, u_b)) + 0.64 * (0.50 - v_b) - 0.14 * smoothstep(0.58, 1.0, u_b)
-    flow = tu_s * (0.44 + 0.56 * smoothstep(0.0, 0.28, u_b))[:, None] + tv_s * (up_weight + rng.normal(0.0, 0.05, n_s))[:, None]
+    flow = (
+        tu_s * (0.44 + 0.56 * smoothstep(0.0, 0.28, u_b))[:, None]
+        + tv_s * (up_weight + rng.normal(0.0, 0.05, n_s))[:, None]
+    )
     flow -= (flow * nrms).sum(axis=-1, keepdims=True) * nrms
     flow /= np.linalg.norm(flow, axis=-1, keepdims=True) + 1e-8
 
-    hlen = (0.40 if is_fem else (0.58 if is_fierce else 0.50)) * (0.66 + 0.40 * np.sin(u_b * np.pi * 0.82)) * rng.uniform(0.84, 1.14, n_s)
+    hlen = (
+        (0.40 if is_fem else (0.58 if is_fierce else 0.50))
+        * (0.66 + 0.40 * np.sin(u_b * np.pi * 0.82))
+        * rng.uniform(0.84, 1.14, n_s)
+    )
     s = np.linspace(0.0, 1.0, k_pts)[None, :]
     lift = 0.010 + hlen[:, None] * 0.08 * np.sin(s * np.pi * 0.82)
     curves = pts[:, None, :] + flow[:, None, :] * (hlen[:, None] * s)[..., None] + nrms[:, None, :] * lift[..., None]
@@ -425,14 +439,14 @@ def build_3d_eyebrow_strands(skull: SkullField, brow_tris, ict_uv, brow_alpha_im
         rng.uniform(0.90, 1.18, n_s) * (0.78 + 0.38 * np.clip(w_sel, 0.0, 1.0)) * end_taper,
     ).astype(np.float32)
     return {
-        "kind": "brows",
-        "curves": curves.astype(np.float32),
-        "lock_nrms": lock_nrms.astype(np.float32),
-        "t_key": t_key,
-        "t_sky": t_sky,
-        "bind_vi": bind_vi,
-        "strand_id": strand_id,
-        "rad_scale": rad_scale,
-        "track_decay": np.ones(n_s, dtype=np.float32),
-        "silver_zone": np.full(n_s, 0.65, dtype=np.float32),
+        'kind': 'brows',
+        'curves': curves.astype(np.float32),
+        'lock_nrms': lock_nrms.astype(np.float32),
+        't_key': t_key,
+        't_sky': t_sky,
+        'bind_vi': bind_vi,
+        'strand_id': strand_id,
+        'rad_scale': rad_scale,
+        'track_decay': np.ones(n_s, dtype=np.float32),
+        'silver_zone': np.full(n_s, 0.65, dtype=np.float32),
     }

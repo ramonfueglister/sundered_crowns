@@ -9,18 +9,24 @@ from PIL import Image, ImageFile, ImageFilter
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 
-def open_image_robust(path, mode="RGBA"):
+def open_image_robust(path, mode='RGBA'):
     try:
         return Image.open(path).convert(mode)
     except Exception:
-        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
+        with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tf:
             tmp = tf.name
         try:
-            subprocess.run(["sips", "-s", "format", "png", path, "--out", tmp], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(
+                ['sips', '-s', 'format', 'png', path, '--out', tmp],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
             return Image.open(tmp).convert(mode)
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
+
 
 def fit_hm08_to_ict_rbf(hm_v, ict_skin_pts, ict_skin_nrm):
     """Computes a strictly smooth, sub-millimeter 3D affine + positive-definite Gaussian RBF warp
@@ -92,7 +98,10 @@ def fit_hm08_to_ict_rbf(hm_v, ict_skin_pts, ict_skin_nrm):
         anc_aff = affine_map(anc_hm)
 
     aff_d = np.sqrt(((anc_aff[:, None, :] - ict_skin_pts[None, :, :]) ** 2).sum(axis=-1).min(axis=1))
-    print(f"hm08 -> ICT affine ICP: sx={sx:.2f} sy={sy:.2f} sz={sz:.2f} | mean={aff_d.mean():.3f} cm, median={np.median(aff_d):.3f} cm", flush=True)
+    print(
+        f'hm08 -> ICT affine ICP: sx={sx:.2f} sy={sy:.2f} sz={sz:.2f} | mean={aff_d.mean():.3f} cm, median={np.median(aff_d):.3f} cm',
+        flush=True,
+    )
 
     # 2) Strictly positive-definite Gaussian RBF residual warp in cm space (sigma=4.6 cm -> buttery smooth, decays to 0 far away!)
     sigma = 4.6
@@ -123,10 +132,10 @@ def fit_hm08_to_ict_rbf(hm_v, ict_skin_pts, ict_skin_nrm):
 
     res_cm = np.sqrt(((anc_cur[:, None, :] - ict_skin_pts[None, :, :]) ** 2).sum(axis=-1).min(axis=1))
     print(
-        f"hm08 -> ICT-FaceKit Gaussian-RBF fit ({n_anc} anchors): mean={res_cm.mean():.3f} cm, median={np.median(res_cm):.3f} cm, p90={np.percentile(res_cm, 90):.3f} cm",
+        f'hm08 -> ICT-FaceKit Gaussian-RBF fit ({n_anc} anchors): mean={res_cm.mean():.3f} cm, median={np.median(res_cm):.3f} cm, p90={np.percentile(res_cm, 90):.3f} cm',
         flush=True,
     )
-    assert res_cm.mean() < 0.45, f"RBF registration failed: mean={res_cm.mean():.3f} cm"
+    assert res_cm.mean() < 0.45, f'RBF registration failed: mean={res_cm.mean():.3f} cm'
 
     def warp_fn(hm_pts_in):
         q_aff = affine_map(hm_pts_in)
@@ -141,31 +150,34 @@ def eval_mhclo_on_hm08(mhclo_path, hm_v, obj_v):
     sx_d = sy_d = sz_d = 1.0
     rows = []
     in_verts = False
-    with open(mhclo_path, errors="ignore") as f:
+    with open(mhclo_path, errors='ignore') as f:
         for ln in f:
             s = ln.strip()
-            if not s or s.startswith("#"):
+            if not s or s.startswith('#'):
                 continue
             parts = s.split()
             if not in_verts:
-                if parts[0] == "x_scale" and len(parts) >= 4:
+                if parts[0] == 'x_scale' and len(parts) >= 4:
                     sx_i = (int(parts[1]), int(parts[2]))
                     sx_d = float(parts[3])
-                elif parts[0] == "y_scale" and len(parts) >= 4:
+                elif parts[0] == 'y_scale' and len(parts) >= 4:
                     sy_i = (int(parts[1]), int(parts[2]))
                     sy_d = float(parts[3])
-                elif parts[0] == "z_scale" and len(parts) >= 4:
+                elif parts[0] == 'z_scale' and len(parts) >= 4:
                     sz_i = (int(parts[1]), int(parts[2]))
                     sz_d = float(parts[3])
-                elif parts[0] == "verts":
+                elif parts[0] == 'verts':
                     in_verts = True
             else:
-                if parts[0] in ("delete_verts", "uuid", "basemesh", "name"):
+                if parts[0] in ('delete_verts', 'uuid', 'basemesh', 'name'):
                     break
                 rows.append(parts)
 
     if len(rows) != len(obj_v):
-        print(f"  WARN: {os.path.basename(mhclo_path)} mhclo rows ({len(rows)}) != obj verts ({len(obj_v)}), using OBJ coords", flush=True)
+        print(
+            f'  WARN: {os.path.basename(mhclo_path)} mhclo rows ({len(rows)}) != obj verts ({len(obj_v)}), using OBJ coords',
+            flush=True,
+        )
         return obj_v.copy()
 
     # Exact MakeHuman scale factors on hm08_base.obj
@@ -236,17 +248,17 @@ def pack_artist_textures(asset_id, asset_dir, out_tex_dir, max_res=1024):
     zero white edge halo!) + packs/synthesizes a crisp normal map!"""
     dtex = ntex = None
     for fn in sorted(os.listdir(asset_dir)):
-        if fn.endswith(".mhmat"):
-            with open(os.path.join(asset_dir, fn), errors="ignore") as f:
+        if fn.endswith('.mhmat'):
+            with open(os.path.join(asset_dir, fn), errors='ignore') as f:
                 for ln in f:
                     s = ln.strip()
-                    if s.lower().startswith("diffusetexture "):
+                    if s.lower().startswith('diffusetexture '):
                         dtex = os.path.join(asset_dir, s.split(None, 1)[1])
-                    elif s.lower().startswith("normalmaptexture "):
+                    elif s.lower().startswith('normalmaptexture '):
                         ntex = os.path.join(asset_dir, s.split(None, 1)[1])
-    assert dtex and os.path.isfile(dtex), f"missing diffuseTexture in {asset_dir}"
+    assert dtex and os.path.isfile(dtex), f'missing diffuseTexture in {asset_dir}'
 
-    im = open_image_robust(dtex, "RGBA")
+    im = open_image_robust(dtex, 'RGBA')
     if max(im.size) > max_res:
         im = im.resize((max_res, max_res), Image.Resampling.LANCZOS)
     arr = np.asarray(im, dtype=np.float64) / 255.0
@@ -264,18 +276,24 @@ def pack_artist_textures(asset_id, asset_dir, out_tex_dir, max_res=1024):
         raw_l = np.clip((lum - p05) / span, 0.0, 1.0)
         # On dark-source hair textures (e.g. diffuse_black.png), compress baked white specular outliers with a soft gamma lift
         # so hair strands stay cohesive & silky instead of producing chalky white streaks!
-        raw_l = raw_l ** 0.54 if med < 0.22 else raw_l ** 0.85
-        blur_fine = np.asarray(
-            Image.fromarray(np.clip(raw_l * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.8)),
-            dtype=np.float64,
-        ) / 255.0
+        raw_l = raw_l**0.54 if med < 0.22 else raw_l**0.85
+        blur_fine = (
+            np.asarray(
+                Image.fromarray(np.clip(raw_l * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.8)),
+                dtype=np.float64,
+            )
+            / 255.0
+        )
         sharp_l = np.clip(raw_l + (raw_l - blur_fine) * (0.34 if med < 0.22 else 0.56), 0.0, 1.0)
         norm_l = (0.34 + 0.56 * sharp_l) if med < 0.22 else (0.24 + 0.70 * sharp_l)
         # High-pass individual strand ID (`id_var` in [0..1]) for per-strand salt-and-pepper & melanin variation in TSL!
-        blur_l = np.asarray(
-            Image.fromarray(np.clip(norm_l * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6.5)),
-            dtype=np.float64,
-        ) / 255.0
+        blur_l = (
+            np.asarray(
+                Image.fromarray(np.clip(norm_l * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6.5)),
+                dtype=np.float64,
+            )
+            / 255.0
+        )
         hp = np.clip(0.5 + (norm_l - blur_l) * 2.4, 0.0, 1.0)
     else:
         norm_l = np.full_like(lum, 0.68)
@@ -286,32 +304,33 @@ def pack_artist_textures(asset_id, asset_dir, out_tex_dir, max_res=1024):
     if 0.25 < a_max < 0.96:
         alpha = np.clip(alpha / a_max, 0.0, 1.0)
 
-    macro_ao = np.asarray(
-        Image.fromarray(np.clip(norm_l * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(11.0)),
-        dtype=np.float64,
-    ) / 255.0
+    macro_ao = (
+        np.asarray(
+            Image.fromarray(np.clip(norm_l * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(11.0)),
+            dtype=np.float64,
+        )
+        / 255.0
+    )
     packed_rgb = np.dstack([norm_l, hp, np.clip(macro_ao * 1.08, 0.22, 1.0)])
     # Dilate RGB cleanly into alpha==0 margin -> ZERO white/grey edge halos!
     packed_rgb = dilate_rgb_into_transparent(packed_rgb, alpha, iters=12)
 
     rgba_u8 = np.clip(np.dstack([packed_rgb, alpha]) * 255.0, 0, 255).round().astype(np.uint8)
     os.makedirs(out_tex_dir, exist_ok=True)
-    Image.fromarray(rgba_u8, "RGBA").save(
-        os.path.join(out_tex_dir, f"{asset_id}_a.webp"), "WEBP", quality=92, method=6, exact=True, alpha_quality=100
+    Image.fromarray(rgba_u8, 'RGBA').save(
+        os.path.join(out_tex_dir, f'{asset_id}_a.webp'), 'WEBP', quality=92, method=6, exact=True, alpha_quality=100
     )
 
     saved_n = False
     if ntex and os.path.isfile(ntex):
         try:
-            nim = open_image_robust(ntex, "RGB")
+            nim = open_image_robust(ntex, 'RGB')
             if max(nim.size) > max_res:
                 nim = nim.resize((max_res, max_res), Image.Resampling.LANCZOS)
-            nim.save(os.path.join(out_tex_dir, f"{asset_id}_n.webp"), "WEBP", quality=88, method=6)
+            nim.save(os.path.join(out_tex_dir, f'{asset_id}_n.webp'), 'WEBP', quality=88, method=6)
             saved_n = True
         except Exception:
             saved_n = False
     if not saved_n:
         n_u8 = build_normal_from_gray(packed_rgb[..., 0], strength=3.6)
-        Image.fromarray(n_u8, "RGB").save(os.path.join(out_tex_dir, f"{asset_id}_n.webp"), "WEBP", quality=88, method=6)
-
-
+        Image.fromarray(n_u8, 'RGB').save(os.path.join(out_tex_dir, f'{asset_id}_n.webp'), 'WEBP', quality=88, method=6)

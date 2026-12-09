@@ -23,7 +23,6 @@ def build_normal_from_height(height, strength=3.4):
     return np.clip((n * 0.5 + 0.5) * 255.0, 0, 255).round().astype(np.uint8)
 
 
-
 def build_eye_maps(out_dir):
     """Generates true 2-layer physical eye maps matched to ICT-FaceKit's exact Sclera & recessed Iris UV radii."""
     S = 1024
@@ -53,7 +52,7 @@ def build_eye_maps(out_dir):
     t_r = np.clip((r - 0.092) / (0.475 - 0.092), 0.0, 1.0)
     # Wavy organic collarette ring around t_r ~ 0.34
     col_r = 0.34 + 0.045 * angular_noise(18) + 0.022 * angular_noise(42)
-    collarette = np.exp(-((t_r - col_r) / 0.065) ** 2)
+    collarette = np.exp(-(((t_r - col_r) / 0.065) ** 2))
 
     # Fine & medium radial stroma fibers (twisted slightly along radius for organic 3D depth)
     twist = 0.06 * np.sin(t_r * np.pi * 2.5 + angular_noise(12) * 2.0)
@@ -73,7 +72,7 @@ def build_eye_maps(out_dir):
     # Concentric contraction furrows near outer iris + dark crypt pits near collarette
     furrows = 0.5 + 0.5 * np.sin(t_r * 38.0 + 1.5 * angular_noise(24))
     furrow_m = np.clip((t_r - 0.52) / 0.35, 0.0, 1.0) * (1.0 - np.clip((t_r - 0.88) / 0.12, 0.0, 1.0))
-    crypts = np.clip(angular_noise(48) * np.exp(-((t_r - (col_r + 0.08)) / 0.14) ** 2), 0.0, 1.0)
+    crypts = np.clip(angular_noise(48) * np.exp(-(((t_r - (col_r + 0.08)) / 0.14) ** 2)), 0.0, 1.0)
 
     # Dark limbal outer ring + dark pupil interior
     limbus = np.clip((t_r - 0.78) / 0.22, 0.0, 1.0) ** 1.4
@@ -96,12 +95,15 @@ def build_eye_maps(out_dir):
         0.0,
         1.0,
     )
-    iris_h = np.clip(0.50 + 0.22 * f_fine + 0.24 * collarette - 0.22 * crypts - 0.12 * furrows * furrow_m, 0.0, 1.0) * pupil_edge
+    iris_h = (
+        np.clip(0.50 + 0.22 * f_fine + 0.24 * collarette - 0.22 * crypts - 0.12 * furrows * furrow_m, 0.0, 1.0)
+        * pupil_edge
+    )
 
     iris_u8 = np.clip(np.dstack([base_lum, hetero, iris_h]) * 255.0, 0, 255).round().astype(np.uint8)
-    Image.fromarray(iris_u8, "RGB").save(os.path.join(out_dir, "eye_iris.webp"), "WEBP", quality=94, method=6)
+    Image.fromarray(iris_u8, 'RGB').save(os.path.join(out_dir, 'eye_iris.webp'), 'WEBP', quality=94, method=6)
     iris_n = build_normal_from_height(iris_h, strength=4.8)
-    Image.fromarray(iris_n, "RGB").save(os.path.join(out_dir, "eye_iris_n.webp"), "WEBP", quality=90, method=6)
+    Image.fromarray(iris_n, 'RGB').save(os.path.join(out_dir, 'eye_iris_n.webp'), 'WEBP', quality=90, method=6)
 
     # --- 2) Outer Cornea + Wet Sclera Shell (`M_ScleraLeft/Right`: clear cornea r < 0.115, limbus 0.115..0.132) ---
     scl_a = np.clip((r - 0.114) / (0.132 - 0.114), 0.0, 1.0)
@@ -113,14 +115,16 @@ def build_eye_maps(out_dir):
     vein_n = np.clip(np.sin(ang * 26.0 + r * 42.0 + angular_noise(36) * 2.5), 0.0, 1.0) ** 8.0
     vein_m = vein_n * periph * (0.35 + 0.65 * horiz)
     # Subtle soft dark limbal ring shadow right at the sclera/cornea junction
-    limbal_halo = np.exp(-((r - 0.128) / 0.014) ** 2) * 0.22
+    limbal_halo = np.exp(-(((r - 0.128) / 0.014) ** 2)) * 0.22
 
     sr = np.clip(0.86 - limbal_halo + 0.04 * periph - 0.02 * vein_m, 0.0, 1.0)
     sg = np.clip(0.83 - limbal_halo - 0.06 * periph * horiz - 0.18 * vein_m, 0.0, 1.0)
     sb = np.clip(0.80 - limbal_halo - 0.08 * periph * horiz - 0.22 * vein_m, 0.0, 1.0)
     scl_u8 = np.clip(np.dstack([sr, sg, sb, scl_a]) * 255.0, 0, 255).round().astype(np.uint8)
-    Image.fromarray(scl_u8, "RGBA").save(os.path.join(out_dir, "eye_sclera.webp"), "WEBP", quality=94, method=6, exact=True, alpha_quality=100)
-    print("Packed 2-layer eye_iris, eye_iris_n, eye_sclera (1024px)", flush=True)
+    Image.fromarray(scl_u8, 'RGBA').save(
+        os.path.join(out_dir, 'eye_sclera.webp'), 'WEBP', quality=94, method=6, exact=True, alpha_quality=100
+    )
+    print('Packed 2-layer eye_iris, eye_iris_n, eye_sclera (1024px)', flush=True)
 
 
 def build_eyelashes_map(out_dir, source_sheet=None):
@@ -143,7 +147,7 @@ def build_eyelashes_map(out_dir, source_sheet=None):
     alpha = np.zeros((H, W), dtype=np.float64)
     tone = np.full((H, W), 0.76, dtype=np.float64)
     if source_sheet and os.path.isfile(source_sheet):
-        src = np.asarray(Image.open(source_sheet).convert("L"), dtype=np.float64) / 255.0
+        src = np.asarray(Image.open(source_sheet).convert('L'), dtype=np.float64) / 255.0
         # Bottom lash strip (y=442..717, x=48..1329), flipped vertically so roots sit at top (y_root) and tips curl down!
         lash_crop = np.clip((src[440:718, 46:1330][::-1, :] - 0.06) / 0.82, 0.0, 1.0) ** 0.78
         for u0, u1, v0, v1, is_up, is_left, strength in strips:
@@ -151,7 +155,9 @@ def build_eyelashes_map(out_dir, source_sheet=None):
             y_root, y_tip = int(round((1.0 - v1) * H)), int(round((1.0 - v0) * H))
             sw, sh = max(16, x1 - x0), max(8, y_tip - y_root)
             patch = lash_crop if is_left else lash_crop[:, ::-1]
-            im_p = Image.fromarray(np.clip(patch * 255.0, 0, 255).astype(np.uint8)).resize((sw, sh), Image.Resampling.LANCZOS)
+            im_p = Image.fromarray(np.clip(patch * 255.0, 0, 255).astype(np.uint8)).resize(
+                (sw, sh), Image.Resampling.LANCZOS
+            )
             arr_p = np.asarray(im_p, dtype=np.float64) / 255.0
             a_p = np.clip(arr_p * (1.25 if is_up else 0.72) * strength, 0.0, 1.0)
             alpha[y_root:y_tip, x0:x1] = np.maximum(alpha[y_root:y_tip, x0:x1], a_p)
@@ -167,7 +173,7 @@ def build_eyelashes_map(out_dir, source_sheet=None):
                 h_px = max(6, int(round(strength * np.sin(np.pi * t_u) ** 0.55 * sh)))
                 ys = np.arange(h_px, dtype=np.float64)
                 f = ys / max(h_px - 1.0, 1.0)
-                cx = x0 + t_u * sw + (t_u - 0.5) * 0.035 * (1.0 if is_left else -1.0) * sw * (f ** 1.35)
+                cx = x0 + t_u * sw + (t_u - 0.5) * 0.035 * (1.0 if is_left else -1.0) * sw * (f**1.35)
                 r_idx = y_root + ys.astype(int)
                 ok = (r_idx >= 0) & (r_idx < H)
                 for dx in range(-2, 3):
@@ -176,10 +182,10 @@ def build_eyelashes_map(out_dir, source_sheet=None):
 
     rgb_u8 = np.clip(tone * 255.0, 0, 255).round().astype(np.uint8)
     a_u8 = np.clip(alpha * 255.0, 0, 255).round().astype(np.uint8)
-    Image.fromarray(np.dstack([rgb_u8, rgb_u8, rgb_u8, a_u8]), "RGBA").save(
-        os.path.join(out_dir, "eyelashes.webp"), "WEBP", quality=94, method=6, exact=True, alpha_quality=100
+    Image.fromarray(np.dstack([rgb_u8, rgb_u8, rgb_u8, a_u8]), 'RGBA').save(
+        os.path.join(out_dir, 'eyelashes.webp'), 'WEBP', quality=94, method=6, exact=True, alpha_quality=100
     )
-    print(f"Packed eyelashes.webp (1024px), mean_a={alpha.mean():.4f}", flush=True)
+    print(f'Packed eyelashes.webp (1024px), mean_a={alpha.mean():.4f}', flush=True)
 
 
 def build_eyebrows_map(out_dir, source_sheet=None):
@@ -189,7 +195,7 @@ def build_eyebrows_map(out_dir, source_sheet=None):
     if source_sheet and os.path.isfile(source_sheet):
         from PIL import ImageFilter
 
-        src = np.asarray(Image.open(source_sheet).convert("L"), dtype=np.float64) / 255.0
+        src = np.asarray(Image.open(source_sheet).convert('L'), dtype=np.float64) / 255.0
         # Top brow in source sheet: y=46..386, x=36..1348 (inner medial left -> tapered outer tail right!)
         brow_crop = src[46:386, 36:1348]
         bh, bw = brow_crop.shape
@@ -216,10 +222,13 @@ def build_eyebrows_map(out_dir, source_sheet=None):
         raw[y0 : y0 + im_b.size[1], 16 : W - 16] = np.asarray(im_b, dtype=np.float64) / 255.0
         raw_bold[y0 : y0 + im_b.size[1], 16 : W - 16] = np.asarray(im_bold, dtype=np.float64) / 255.0
         hairs = np.clip((0.48 * raw + 0.52 * raw_bold - 0.04) / 0.66, 0.0, 1.0) ** 0.62
-        bed = np.asarray(
-            Image.fromarray(np.clip(hairs * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(11.0)),
-            dtype=np.float64,
-        ) / 255.0
+        bed = (
+            np.asarray(
+                Image.fromarray(np.clip(hairs * 255.0, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(11.0)),
+                dtype=np.float64,
+            )
+            / 255.0
+        )
         alpha = np.clip(hairs * 0.98 + np.clip(bed * 1.25, 0.0, 0.68) * (1.0 - hairs), 0.0, 0.98)
         tone = np.clip(0.30 + 0.64 * hairs, 0.24, 0.96)
     else:
@@ -227,9 +236,7 @@ def build_eyebrows_map(out_dir, source_sheet=None):
         tone = np.full((H, W), 0.72, dtype=np.float64)
     rgb_u8 = np.clip(tone * 255.0, 0, 255).round().astype(np.uint8)
     a_u8 = np.clip(alpha * 255.0, 0, 255).round().astype(np.uint8)
-    Image.fromarray(np.dstack([rgb_u8, rgb_u8, rgb_u8, a_u8]), "RGBA").save(
-        os.path.join(out_dir, "eyebrows.webp"), "WEBP", quality=94, method=6, exact=True, alpha_quality=100
+    Image.fromarray(np.dstack([rgb_u8, rgb_u8, rgb_u8, a_u8]), 'RGBA').save(
+        os.path.join(out_dir, 'eyebrows.webp'), 'WEBP', quality=94, method=6, exact=True, alpha_quality=100
     )
-    print(f"Packed eyebrows.webp (1024x512, straightened studio hairs), mean_a={alpha.mean():.4f}", flush=True)
-
-
+    print(f'Packed eyebrows.webp (1024x512, straightened studio hairs), mean_a={alpha.mean():.4f}', flush=True)

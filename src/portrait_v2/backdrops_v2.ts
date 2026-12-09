@@ -40,7 +40,7 @@ const THEMES: Record<V2BackdropTheme, ThemePalette> = {
     botHex: '#1c120b',
     haloRgba: 'rgba(226, 174, 108, 0.24)',
     imgTintRgba: 'rgba(64, 40, 18, 0.14)',
-    imgAlpha: 0.90,
+    imgAlpha: 0.9,
     blurPx: 2.2,
     panX: 0,
     panY: -8,
@@ -52,7 +52,7 @@ const THEMES: Record<V2BackdropTheme, ThemePalette> = {
     botHex: '#202830',
     haloRgba: 'rgba(186, 210, 232, 0.22)',
     imgTintRgba: 'rgba(42, 62, 82, 0.16)',
-    imgAlpha: 0.90,
+    imgAlpha: 0.9,
     blurPx: 2.0,
     panX: 0,
     panY: 4,
@@ -108,7 +108,7 @@ const THEMES: Record<V2BackdropTheme, ThemePalette> = {
 };
 
 function loadOneImg(url: string): Promise<HTMLImageElement | null> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
@@ -120,7 +120,7 @@ function loadOneImg(url: string): Promise<HTMLImageElement | null> {
 export async function loadMedievalBackdropBank(baseDir = '/portrait_v2/bg'): Promise<V2BackdropBank> {
   const bust = typeof window !== 'undefined' ? window.location.search : '';
   const entries = await Promise.all(
-    ALL_THEMES.map(async t => [t, await loadOneImg(`${baseDir}/${t}.webp${bust}`)] as const),
+    ALL_THEMES.map(async (t) => [t, await loadOneImg(`${baseDir}/${t}.webp${bust}`)] as const),
   );
   const bank: V2BackdropBank = {};
   for (const [t, im] of entries) {
@@ -169,7 +169,7 @@ export function drawMedievalBackdrop(
   ctx.fillRect(0, 0, w, h);
 
   // 4) Painterly portrait framing vignette (grounds lower torso edge & corners like Paradox CK3 portrait cards)
-  const vig = ctx.createRadialGradient(w * 0.5, h * 0.38, w * 0.28, w * 0.5, h * 0.50, h * 0.78);
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.38, w * 0.28, w * 0.5, h * 0.5, h * 0.78);
   vig.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
   vig.addColorStop(1.0, 'rgba(8, 7, 6, 0.54)');
   ctx.fillStyle = vig;

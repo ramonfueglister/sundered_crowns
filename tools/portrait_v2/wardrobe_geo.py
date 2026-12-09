@@ -81,7 +81,7 @@ def make_tube_along_curve(
             # Crisp 3D multi-pleated folded desert-linen band profile (sharp V-troughs + rounded cloth ridges -> kills smooth clay look!)
             pleat_w = np.sin(ang * 4.0 + frac * 5.0) + 0.55 * np.cos(ang * 7.0 - frac * 9.0)
             pleat_ridge = 1.0 + 0.34 * (1.0 - (np.abs(pleat_w) / 1.55) ** 0.65) - 0.24
-            pinch = (1.0 - 0.52 * (sa ** 4)) * pleat_ridge
+            pinch = (1.0 - 0.52 * (sa**4)) * pleat_ridge
             ca_m = np.sign(ca) * (np.abs(ca) ** 0.72) * pinch
             ring = pts[i][None, :] + (ca_m * rx[i])[:, None] * nb[None, :] + (sa * ry[i])[:, None] * nn[None, :]
         else:
@@ -100,20 +100,16 @@ def make_tube_along_curve(
     return make_grid_surface(pos_g, u_g, v_g, wrap_u=True, ao_grid=ao_g)
 
 
-def build_anatomical_torso_surface(sex="male"):
+def build_anatomical_torso_surface(sex='male'):
     """Sculpted medieval bust with high trapezius slope, distinct deltoid caps & armscye sleeve indentation!"""
-    is_f = sex == "female"
+    is_f = sex == 'female'
     # Compact heroic shoulder elevation + distinct chest/shoulder/sleeve curvature (kills smooth cone look!)
     y_knots = np.array([-36.0, -26.0, -19.4, -15.8, -12.8, -11.0, -9.4])
     rx_knots = np.array(
         [20.4, 21.8, 21.4, 18.2, 13.4, 10.4, 7.3] if is_f else [24.4, 26.0, 25.8, 21.6, 14.2, 11.0, 8.0]
     )
-    zf_knots = np.array(
-        [10.8, 10.6, 8.9, 7.2, 5.3, 5.0, 5.2] if is_f else [12.0, 11.8, 10.2, 8.0, 5.6, 5.2, 5.4]
-    )
-    zb_knots = np.array(
-        [11.0, 11.0, 10.6, 10.0, 9.5, 8.5, 7.6] if is_f else [12.0, 12.0, 11.4, 10.6, 9.8, 8.8, 7.8]
-    )
+    zf_knots = np.array([10.8, 10.6, 8.9, 7.2, 5.3, 5.0, 5.2] if is_f else [12.0, 11.8, 10.2, 8.0, 5.6, 5.2, 5.4])
+    zb_knots = np.array([11.0, 11.0, 10.6, 10.0, 9.5, 8.5, 7.6] if is_f else [12.0, 12.0, 11.4, 10.6, 9.8, 8.8, 7.8])
 
     def sample_ring(theta, y_cm, offset_cm=0.0, fold_amp=0.0, fold_freq=7.0, fold_phase=0.0):
         yc = float(np.clip(y_cm, -36.0, -9.4))
@@ -125,7 +121,7 @@ def build_anatomical_torso_surface(sex="male"):
         st = np.sin(theta)
         ct = np.cos(theta)
         ast = np.abs(st)
-        x = rx * np.sign(st) * (ast ** 0.84)
+        x = rx * np.sign(st) * (ast**0.84)
         rz = np.where(ct >= 0, rz_f, rz_b)
         z = zc + rz * ct * (0.94 + 0.06 * (ct * ct))
 
@@ -192,7 +188,7 @@ def build_garment_shell(
     f_int2 = f_int1 + 3
     for iv in range(nv):
         tv = iv / (nv - 1)
-        tv_e = tv ** 1.10
+        tv_e = tv**1.10
         ys = y_tops * (1.0 - tv_e) + y_bot * tv_e
         for iu in range(nu):
             th = thetas[iu]
@@ -270,11 +266,11 @@ def build_surface_strap(
     uv_v=3.5,
     fold_amp=0.0,
     surf_fold=(0.0, 7.0, 0.4),
-    profile_mode="flat",
+    profile_mode='flat',
 ):
     """Builds a 3D raised strap, irregular linen fold, seam welt, or fluffy fur tuft riding cleanly above cloth folds."""
     n_s = len(theta_pts)
-    if profile_mode == "linen_drape":
+    if profile_mode == 'linen_drape':
         # Asymmetric non-periodic sharp cloth folds (kills machine-lathed sin() turtleneck look!)
         xs = np.linspace(-1.0, 1.0, 15)
         u_prof = []
@@ -283,7 +279,7 @@ def build_surface_strap(
             h = -0.06 if abs(x) > 0.95 else (0.72 + asym * (1.0 - 0.6 * x * x))
             a = 0.54 if abs(x) > 0.95 else float(np.clip(0.74 + 0.42 * asym, 0.40, 1.0))
             u_prof.append((float(x), float(h), a))
-    elif profile_mode == "fur_tuft":
+    elif profile_mode == 'fur_tuft':
         xs = np.linspace(-1.0, 1.0, 13)
         u_prof = [
             (
@@ -327,7 +323,7 @@ def build_surface_strap(
         # Irregular organic width/height modulation for fur tufts & draped scarves!
         w_jit = (
             1.0 + 0.14 * np.sin(ti * 19.0) + 0.08 * np.cos(ti * 31.0)
-            if profile_mode in ("fur_tuft", "linen_drape")
+            if profile_mode in ('fur_tuft', 'linen_drape')
             else 1.0
         )
         for j, (s_w, h_f, ao_v) in enumerate(u_prof):
@@ -353,7 +349,15 @@ def build_armhole_seams(sample_ring, y_top=-15.2, y_bot=-35.2, base_off=0.76, su
         y_s = y_top * (1.0 - t) + y_bot * t
         seams.append(
             build_surface_strap(
-                sample_ring, th_s, y_s, half_w_rad=welt_w, base_off=base_off, thick_cm=0.18, uv_u=0.35, uv_v=3.4, surf_fold=surf_fold
+                sample_ring,
+                th_s,
+                y_s,
+                half_w_rad=welt_w,
+                base_off=base_off,
+                thick_cm=0.18,
+                uv_u=0.35,
+                uv_v=3.4,
+                surf_fold=surf_fold,
             )
         )
     return seams

@@ -92,7 +92,7 @@ def _voronoi_clump_level(curves, r_pts, side_sign, n_seeds, weight_s, s, rng, lo
     n_c = len(seed_idx)
     c_curves = np.zeros((n_c, curves.shape[1], 3), dtype=np.float64)
     for sx in (-1.0, 1.0):
-        m_s = (side_sign[seed_idx] == sx)
+        m_s = side_sign[seed_idx] == sx
         m_r = lock_mask & (side_sign == sx)
         if not m_s.any() or not m_r.any():
             continue
@@ -145,8 +145,8 @@ def synthesize_sota_hierarchical_groom(
 ):
     """Synthesizes a 2026 SOTA scalp-born hierarchical groom (3-stage Voronoi clumps + Bishop curl + 3D FBM + Pass-2 wisps)."""
     rng = np.random.default_rng(seed)
-    r_pts, r_nrms = foll["pts"], foll["nrms"]
-    d_part, side_sign, hl_margin = foll["d_part"], foll["side_sign"], foll["hl_margin"]
+    r_pts, r_nrms = foll['pts'], foll['nrms']
+    d_part, side_sign, hl_margin = foll['d_part'], foll['side_sign'], foll['hl_margin']
     n_s = len(r_pts)
     s = np.linspace(0.0, 1.0, k_pts)[None, :]
 
@@ -179,7 +179,7 @@ def synthesize_sota_hierarchical_groom(
     term_mask = ~is_vellus
 
     # Trim length: vellus short baby-hairs (0.10..0.24); terminal modulated smoothly by hairline margin & rng
-    term_len = np.clip((0.56 + 0.44 * (hl_margin ** 0.45)) * rng.uniform(0.84, 1.02, n_s), 0.42, 1.02)
+    term_len = np.clip((0.56 + 0.44 * (hl_margin**0.45)) * rng.uniform(0.84, 1.02, n_s), 0.42, 1.02)
     vel_len = rng.uniform(0.10, 0.23, n_s)
     len_mult = np.where(is_vellus, vel_len, term_len)
     s_ev = s * len_mult[:, None]
@@ -190,9 +190,9 @@ def synthesize_sota_hierarchical_groom(
     curves[:, 0, :] = r_pts + r_nrms * 0.020
 
     # 3-Stage Hierarchical Surface-Voronoi Clumping (Macro -> Meso -> Micro)
-    w_macro = (clump_str[0] * (smoothstep(0.16, 0.74, s) ** 0.90))
+    w_macro = clump_str[0] * (smoothstep(0.16, 0.74, s) ** 0.90)
     curves, macro_id = _voronoi_clump_level(curves, r_pts, side_sign, macro_clumps, w_macro, s, rng, term_mask)
-    w_meso = (clump_str[1] * (smoothstep(0.07, 0.48, s) ** 0.85))
+    w_meso = clump_str[1] * (smoothstep(0.07, 0.48, s) ** 0.85)
     curves, meso_id = _voronoi_clump_level(curves, r_pts, side_sign, meso_clumps, w_meso, s, rng, term_mask)
     w_micro = 0.26 * smoothstep(0.04, 0.35, s)
     curves, _ = _voronoi_clump_level(curves, r_pts, side_sign, meso_clumps * 4, w_micro, s, rng, term_mask)
@@ -220,13 +220,37 @@ def synthesize_sota_hierarchical_groom(
     lock_nrms = out_n
     macro_ao = 0.78 + 0.22 * rng.random(n_s)[macro_id]
     meso_ao = 0.72 + 0.28 * rng.random(n_s)[meso_id]
-    pw_s = 0.036 + 0.008 * np.sin(foll["el_root"][:, None] * 17.0 + 0.6)
-    part_shadow = 1.0 if partless else (1.0 - (part_shadow_strength + 0.06 * np.cos(foll["el_root"][:, None] * 21.0)) * np.exp(-((np.abs(d_part)[:, None] / pw_s) ** 2)) * (1.0 - smoothstep(0.0, 0.22, s)) * hl_margin[:, None])
-    groove_ao = np.clip((0.36 + 0.64 * smoothstep(0.0, 0.30, s)) * macro_ao[:, None] * meso_ao[:, None] * part_shadow, 0.16, canopy_ao_max)
+    pw_s = 0.036 + 0.008 * np.sin(foll['el_root'][:, None] * 17.0 + 0.6)
+    part_shadow = (
+        1.0
+        if partless
+        else (
+            1.0
+            - (part_shadow_strength + 0.06 * np.cos(foll['el_root'][:, None] * 21.0))
+            * np.exp(-((np.abs(d_part)[:, None] / pw_s) ** 2))
+            * (1.0 - smoothstep(0.0, 0.22, s))
+            * hl_margin[:, None]
+        )
+    )
+    groove_ao = np.clip(
+        (0.36 + 0.64 * smoothstep(0.0, 0.30, s)) * macro_ao[:, None] * meso_ao[:, None] * part_shadow,
+        0.16,
+        canopy_ao_max,
+    )
 
     m_tone = rng.random(n_s)[meso_id]
-    strand_id = np.clip(0.32 * rng.random(n_s)[macro_id] + 0.36 * m_tone + 0.32 * rng.random(n_s), 0.0, 1.0).astype(np.float32)
-    rad_base = np.where(is_vellus, rng.uniform(0.32, 0.45, n_s), np.where(is_fly, rng.uniform(0.36, 0.47, n_s), np.clip((0.72 + 0.42 * (hl_margin ** 0.5)) * rng.uniform(0.84, 1.18, n_s), 0.58, 1.32)))
+    strand_id = np.clip(0.32 * rng.random(n_s)[macro_id] + 0.36 * m_tone + 0.32 * rng.random(n_s), 0.0, 1.0).astype(
+        np.float32
+    )
+    rad_base = np.where(
+        is_vellus,
+        rng.uniform(0.32, 0.45, n_s),
+        np.where(
+            is_fly,
+            rng.uniform(0.36, 0.47, n_s),
+            np.clip((0.72 + 0.42 * (hl_margin**0.5)) * rng.uniform(0.84, 1.18, n_s), 0.58, 1.32),
+        ),
+    )
     rad_scale = rad_base.astype(np.float32)
 
     order = np.lexsort((strand_id, meso_id, macro_id))
@@ -236,4 +260,12 @@ def synthesize_sota_hierarchical_groom(
     if extra_locks:
         all_locks.extend(extra_locks)
 
-    return assemble_lock_groom(skull, all_locks, ear_tuck=ear_tuck, crown_clamp=crown_clamp, min_clear_cm=min_clear_cm, part_x=None, kind="hair")
+    return assemble_lock_groom(
+        skull,
+        all_locks,
+        ear_tuck=ear_tuck,
+        crown_clamp=crown_clamp,
+        min_clear_cm=min_clear_cm,
+        part_x=None,
+        kind='hair',
+    )

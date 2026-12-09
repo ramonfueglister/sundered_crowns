@@ -87,7 +87,7 @@ export function personToV2Spec(p: PortraitPerson, axes: SemanticAxes, culture?: 
     ['nose_width', gSgn(9) * 0.72 + gSgn(23) * 0.25],
     ['lip_fullness', gSgn(19) * 0.65 + gSgn(42) * 0.35],
     ['mouth_width', gSgn(18) * 0.75],
-    ['face_length', gSgn(1) * 0.58 + gSgn(6) * 0.40],
+    ['face_length', gSgn(1) * 0.58 + gSgn(6) * 0.4],
     ['brow_depth', gSgn(14) * 0.65 + gSgn(22) * 0.28],
   ];
   for (const [key, scale] of traitMap) addVec(idWeights, axes.traits[key], scale);
@@ -107,23 +107,23 @@ export function personToV2Spec(p: PortraitPerson, axes: SemanticAxes, culture?: 
     sculpt_elder: clamp01((age - 38) / 34 + illBias),
     sculpt_emir: clamp01(0.45 * g01(23) + (isMena ? 0.55 : 0)),
     sculpt_warrior: !p.female && !isMena ? clamp01(0.28 + g01(22) * 0.56 + (p.stand === 2 ? 0.14 : 0)) : 0,
-    sculpt_aristocrat: p.stand >= 3 ? 0.52 : p.stand === 2 ? 0.30 : 0.12,
-    sculpt_brow_slim: p.female ? clamp01(0.42 + 0.30 * (1 - g01(48))) : 0,
+    sculpt_aristocrat: p.stand >= 3 ? 0.52 : p.stand === 2 ? 0.3 : 0.12,
+    sculpt_brow_slim: p.female ? clamp01(0.42 + 0.3 * (1 - g01(48))) : 0,
     sculpt_brow_fierce: !p.female ? clamp01(0.18 + g01(48) * 0.45 + (p.stand === 2 ? 0.12 : 0)) : 0,
     mouthSmile_L: happy * 0.14,
     mouthSmile_R: happy * 0.11,
     mouthFrown_L: (hungryBias + griefBias) * 0.22,
     mouthFrown_R: (hungryBias + griefBias) * 0.22,
     browDown_L: frown * 0.24,
-    browDown_R: frown * 0.20,
+    browDown_R: frown * 0.2,
     browInnerUp_L: griefBias * 0.28,
     browInnerUp_R: griefBias * 0.28,
-    eyeSquint_L: ageFactor * 0.08 + frown * 0.10,
-    eyeSquint_R: ageFactor * 0.08 + frown * 0.10,
+    eyeSquint_L: ageFactor * 0.08 + frown * 0.1,
+    eyeSquint_R: ageFactor * 0.08 + frown * 0.1,
   };
 
   // 3) Melanin, age & hair/eye pigments
-  const skinT = clamp01(g01(26) * 0.90 + g01(23) * 0.12);
+  const skinT = clamp01(g01(26) * 0.9 + g01(23) * 0.12);
   const skinHex = sampleRamp(SKIN_STOPS, skinT);
   const hairBase = sampleRamp(HAIR_STOPS, g01(27));
   const hairHex = g01(28) > 0.54 && g01(27) > 0.22 ? mixHex(hairBase, '#7e3616', (g01(28) - 0.54) * 1.4) : hairBase;
@@ -233,7 +233,7 @@ export function personToV2Spec(p: PortraitPerson, axes: SemanticAxes, culture?: 
       ageFactor,
       stubble,
       beardHex: mixHex(hairHex, '#18100c', 0.5),
-      rosiness: clamp01((0.30 + g01(49) * 0.40) * (1 - skinT * 0.52)),
+      rosiness: clamp01((0.3 + g01(49) * 0.4) * (1 - skinT * 0.52)),
       imperfection: clamp01(0.14 + ageFactor * 0.42 + hash01(p.pid, 27) * 0.18),
       browOpacity: p.female ? 0.88 : 0.98,
       frown,

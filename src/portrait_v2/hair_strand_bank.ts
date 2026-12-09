@@ -31,7 +31,9 @@ function bustOf(): string {
 
 /** Creates an incremental in-memory cache + manifest-driven shard fetcher for `strands/*.bin.gz`. */
 export function createHairStrandBank(baseDir = '/portrait_v2/strands'): HairStrandBank {
-  const dir = baseDir.endsWith('.bin.gz') ? baseDir.replace(/\/[^/]+\.bin\.gz$/, '/strands') : baseDir.replace(/\/+$/, '');
+  const dir = baseDir.endsWith('.bin.gz')
+    ? baseDir.replace(/\/[^/]+\.bin\.gz$/, '/strands')
+    : baseDir.replace(/\/+$/, '');
   const assets = new Map<string, HairStrandAsset>();
   const pack: HairStrandPack = { assets, bytesGz: 0 };
   let manifestPromise: Promise<HairStrandManifest> | null = null;

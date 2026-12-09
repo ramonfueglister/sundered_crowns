@@ -24,10 +24,10 @@ from ict_io import fit_rbf_warp, load_ict_obj, load_lps_glb, load_v_only
 
 def parse_args():
     argv = sys.argv
-    args = argv[argv.index("--") + 1 :] if "--" in argv else argv[1:]
+    args = argv[argv.index('--') + 1 :] if '--' in argv else argv[1:]
     if len(args) < 4:
         raise SystemExit(
-            "usage: blender -b bundle.blend -P bake_ict_skin.py -- <ict_dir> <lps_glb> <lps_clean_dir> <out_dir>"
+            'usage: blender -b bundle.blend -P bake_ict_skin.py -- <ict_dir> <lps_glb> <lps_clean_dir> <out_dir>'
         )
     return args[0], args[1], args[2], args[3]
 
@@ -37,7 +37,7 @@ def extract_cc0_face_cm(body_name, eye_l_name, eye_r_name):
     deps = bpy.context.evaluated_depsgraph_get()
     o = bpy.data.objects[body_name]
     for m in o.modifiers:
-        if m.type == "MULTIRES":
+        if m.type == 'MULTIRES':
             m.levels = min(2, m.total_levels)  # ~65k verts: super fast & accurate ICP
     deps.update()
     el_c = np.array(bpy.data.objects[eye_l_name].matrix_world.translation[:], dtype=np.float64)
@@ -48,7 +48,7 @@ def extract_cc0_face_cm(body_name, eye_l_name, eye_r_name):
     mat = np.array(eo.matrix_world, dtype=np.float64)
     nv = len(me.vertices)
     raw = np.empty(nv * 3, dtype=np.float32)
-    me.vertices.foreach_get("co", raw)
+    me.vertices.foreach_get('co', raw)
     co = raw.reshape(nv, 3).astype(np.float64)
     co_w = co @ mat[:3, :3].T + mat[:3, 3]
     eo.to_mesh_clear()
@@ -117,12 +117,13 @@ def fit_ict_pca_to_cc0(ict_v0, ict_deltas, cc0_pts, cc0_el, cc0_er, n_modes=40):
 
     # Enforce left-right symmetry check by averaging mirrored modes cleanly
     mean_err = float(np.linalg.norm(nn - v_cur, axis=-1).mean())
-    print(f"  ICP PCA fit converged: mean surface residual = {mean_err:.3f} cm, ||w|| = {np.linalg.norm(w):.2f}")
+    print(f'  ICP PCA fit converged: mean surface residual = {mean_err:.3f} cm, ||w|| = {np.linalg.norm(w):.2f}')
     return w
 
 
 def compute_landmark_trait_axes(ict_v0, ict_deltas, lm68, n_modes=40):
     """Computes clean orthogonalized anthropometric PCA vectors from ICT's 68 landmarks."""
+
     # Landmark index helpers (iBUG-68)
     # 0/16=upper jaw/cheek, 4/12=lower jaw, 8=chin, 27=nasion, 30=nosetip, 31/35=nostrils,
     # 36/45=outer eyes, 48/54=mouth corners, 51/57=outer lip height
@@ -138,7 +139,17 @@ def compute_landmark_trait_axes(ict_v0, ict_deltas, lm68, n_modes=40):
         brow_proj = 0.5 * (V[lm68[19], 2] + V[lm68[24], 2]) - 0.5 * (V[lm68[36], 2] + V[lm68[45], 2])
         return np.array([jaw_w, face_w, nose_len, nose_proj, nose_w, lip_full, mouth_w, face_len, brow_proj])
 
-    names = ["jaw_width", "face_width", "nose_length", "nose_proj", "nose_width", "lip_fullness", "mouth_width", "face_length", "brow_depth"]
+    names = [
+        'jaw_width',
+        'face_width',
+        'nose_length',
+        'nose_proj',
+        'nose_width',
+        'lip_fullness',
+        'mouth_width',
+        'face_length',
+        'brow_depth',
+    ]
     base_m = measure_traits(ict_v0)
     J = np.zeros((len(names), n_modes), dtype=np.float64)
     for k in range(n_modes):
@@ -164,7 +175,7 @@ def build_ict_bake_target(name, verts, vts, faces, u_offset=0.0, subsurf_levels=
     bm = bmesh.new()
     bverts = [bm.verts.new(tuple(verts[vi].tolist())) for vi in used]
     bm.verts.ensure_lookup_table()
-    uv_layer = bm.loops.layers.uv.new("UVMap")
+    uv_layer = bm.loops.layers.uv.new('UVMap')
     for f in faces:
         try:
             bf = bm.faces.new([bverts[remap[vi]] for vi, _ in f])
@@ -180,7 +191,7 @@ def build_ict_bake_target(name, verts, vts, faces, u_offset=0.0, subsurf_levels=
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     if subsurf_levels > 0:
-        mod = obj.modifiers.new("Subsurf", "SUBSURF")
+        mod = obj.modifiers.new('Subsurf', 'SUBSURF')
         mod.levels = subsurf_levels
         mod.render_levels = subsurf_levels
         bpy.context.view_layer.objects.active = obj
@@ -190,26 +201,27 @@ def build_ict_bake_target(name, verts, vts, faces, u_offset=0.0, subsurf_levels=
 
 def warp_lps_to_ict(lps_pos, lps_uv, ict_v0):
     """Warps Lee Perry-Smith 4K scan onto ICT-FaceKit neutral head via 15 exact 3D landmarks."""
+
     def lps_pt(iu, iy):
         idx = int(np.argmin(np.hypot(lps_uv[:, 0] - iu, lps_uv[:, 1] - (1.0 - iy))))
         return lps_pos[idx]
 
     # Exact ICT-FaceKit neutral 3D coordinates (cm, Y-up, +Z-forward)
     pairs = [
-        (lps_pt(0.500, 0.165), ict_v0[973]),    # forehead center
-        (lps_pt(0.355, 0.210), ict_v0[325]),    # right temple
-        (lps_pt(0.645, 0.210), ict_v0[2566]),   # left temple
+        (lps_pt(0.500, 0.165), ict_v0[973]),  # forehead center
+        (lps_pt(0.355, 0.210), ict_v0[325]),  # right temple
+        (lps_pt(0.645, 0.210), ict_v0[2566]),  # left temple
         (lps_pt(0.432, 0.295), 0.5 * (ict_v0[1507] + ict_v0[1528])),  # right eye center
         (lps_pt(0.568, 0.295), 0.5 * (ict_v0[3742] + ict_v0[3721])),  # left eye center
-        (lps_pt(0.500, 0.305), ict_v0[978]),    # nasion
-        (lps_pt(0.500, 0.385), ict_v0[4857]),   # nose tip
-        (lps_pt(0.380, 0.365), ict_v0[2151]),   # right malar cheek
-        (lps_pt(0.620, 0.365), ict_v0[4344]),   # left malar cheek
-        (lps_pt(0.500, 0.468), ict_v0[5533]),   # mouth center
-        (lps_pt(0.500, 0.565), ict_v0[966]),    # chin tip
-        (lps_pt(0.245, 0.360), ict_v0[8131]),   # right ear
-        (lps_pt(0.755, 0.360), ict_v0[7404]),   # left ear
-        (lps_pt(0.500, 0.720), ict_v0[9013]),   # front neck
+        (lps_pt(0.500, 0.305), ict_v0[978]),  # nasion
+        (lps_pt(0.500, 0.385), ict_v0[4857]),  # nose tip
+        (lps_pt(0.380, 0.365), ict_v0[2151]),  # right malar cheek
+        (lps_pt(0.620, 0.365), ict_v0[4344]),  # left malar cheek
+        (lps_pt(0.500, 0.468), ict_v0[5533]),  # mouth center
+        (lps_pt(0.500, 0.565), ict_v0[966]),  # chin tip
+        (lps_pt(0.245, 0.360), ict_v0[8131]),  # right ear
+        (lps_pt(0.755, 0.360), ict_v0[7404]),  # left ear
+        (lps_pt(0.500, 0.720), ict_v0[9013]),  # front neck
         (lps_pt(0.500, 0.040), ict_v0[10532]),  # crown of skull
     ]
     src = np.array([a for a, _ in pairs], dtype=np.float64)
@@ -217,7 +229,7 @@ def warp_lps_to_ict(lps_pos, lps_uv, ict_v0):
     warp = fit_rbf_warp(src, dst, reg=0.05)
     warped = warp(lps_pos)
     err = np.linalg.norm(warp(src) - dst, axis=-1).max()
-    print(f"LPS -> ICT 15-landmark RBF max residual: {err:.4f} cm", flush=True)
+    print(f'LPS -> ICT 15-landmark RBF max residual: {err:.4f} cm', flush=True)
     return warped
 
 
@@ -225,7 +237,7 @@ def build_lps_source(pos, uv, tris, combined_target):
     bm = bmesh.new()
     bverts = [bm.verts.new(tuple(p.tolist())) for p in pos]
     bm.verts.ensure_lookup_table()
-    uv_layer = bm.loops.layers.uv.new("UVMap")
+    uv_layer = bm.loops.layers.uv.new('UVMap')
     for t in tris:
         try:
             f = bm.faces.new((bverts[int(t[0])], bverts[int(t[1])], bverts[int(t[2])]))
@@ -235,14 +247,14 @@ def build_lps_source(pos, uv, tris, combined_target):
                 f.loops[li][uv_layer].uv = (float(uv[vi, 0]), float(uv[vi, 1]))
         except ValueError:
             pass
-    mesh = bpy.data.meshes.new("LPS_Source")
+    mesh = bpy.data.meshes.new('LPS_Source')
     bm.to_mesh(mesh)
     bm.free()
-    obj = bpy.data.objects.new("LPS_Source", mesh)
+    obj = bpy.data.objects.new('LPS_Source', mesh)
     bpy.context.collection.objects.link(obj)
-    sw = obj.modifiers.new("Shrinkwrap", "SHRINKWRAP")
+    sw = obj.modifiers.new('Shrinkwrap', 'SHRINKWRAP')
     sw.target = combined_target
-    sw.wrap_method = "NEAREST_SURFACEPOINT"
+    sw.wrap_method = 'NEAREST_SURFACEPOINT'
     sw.offset = 0.04  # 0.4 mm outside ICT head surface
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.modifier_apply(modifier=sw.name)
@@ -250,18 +262,18 @@ def build_lps_source(pos, uv, tris, combined_target):
 
 
 def set_emit_mat(obj, img_path):
-    mat = bpy.data.materials.new("EmitSrc")
+    mat = bpy.data.materials.new('EmitSrc')
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
-    out_n = nt.nodes.new("ShaderNodeOutputMaterial")
-    emit_n = nt.nodes.new("ShaderNodeEmission")
-    tex_n = nt.nodes.new("ShaderNodeTexImage")
+    out_n = nt.nodes.new('ShaderNodeOutputMaterial')
+    emit_n = nt.nodes.new('ShaderNodeEmission')
+    tex_n = nt.nodes.new('ShaderNodeTexImage')
     im = bpy.data.images.load(img_path, check_existing=True)
-    im.colorspace_settings.name = "Non-Color"
+    im.colorspace_settings.name = 'Non-Color'
     tex_n.image = im
-    nt.links.new(tex_n.outputs["Color"], emit_n.inputs["Color"])
-    nt.links.new(emit_n.outputs["Emission"], out_n.inputs["Surface"])
+    nt.links.new(tex_n.outputs['Color'], emit_n.inputs['Color'])
+    nt.links.new(emit_n.outputs['Emission'], out_n.inputs['Surface'])
     obj.data.materials.clear()
     obj.data.materials.append(mat)
 
@@ -270,25 +282,25 @@ def bake_emit_to_target(src_obj, tgt_obj, src_img_path, out_path, res, rgb=True)
     t0 = time.time()
     set_emit_mat(src_obj, src_img_path)
     img = bpy.data.images.new(os.path.basename(out_path), width=res, height=res, alpha=False, float_buffer=False)
-    img.colorspace_settings.name = "Non-Color"
+    img.colorspace_settings.name = 'Non-Color'
     img.pixels[:] = [0.5] * (res * res * 4)
 
-    mat = bpy.data.materials.new("BakeTarget")
+    mat = bpy.data.materials.new('BakeTarget')
     mat.use_nodes = True
     nt = mat.node_tree
-    tn = nt.nodes.new("ShaderNodeTexImage")
+    tn = nt.nodes.new('ShaderNodeTexImage')
     tn.image = img
     nt.nodes.active = tn
     tgt_obj.data.materials.clear()
     tgt_obj.data.materials.append(mat)
 
-    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.object.select_all(action='DESELECT')
     src_obj.select_set(True)
     tgt_obj.select_set(True)
     bpy.context.view_layer.objects.active = tgt_obj
     bpy.context.scene.cycles.samples = 4
     bpy.ops.object.bake(
-        type="EMIT",
+        type='EMIT',
         use_selected_to_active=True,
         cage_extrusion=0.6,
         max_ray_distance=1.5,
@@ -296,107 +308,109 @@ def bake_emit_to_target(src_obj, tgt_obj, src_img_path, out_path, res, rgb=True)
         use_clear=False,
     )
     sc = bpy.context.scene
-    sc.render.image_settings.file_format = "PNG"
-    sc.render.image_settings.color_mode = "RGB" if rgb else "BW"
-    sc.render.image_settings.color_depth = "8"
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_mode = 'RGB' if rgb else 'BW'
+    sc.render.image_settings.color_depth = '8'
     img.save_render(out_path)
     bpy.data.images.remove(img)
-    print(f"Baked {os.path.basename(out_path)} ({res}px) in {time.time() - t0:.1f}s", flush=True)
+    print(f'Baked {os.path.basename(out_path)} ({res}px) in {time.time() - t0:.1f}s', flush=True)
 
 
 def bake_ao_or_thickness(tgt_obj, out_path, res, samples=16, inside=False, dist=2.8):
     t0 = time.time()
     img = bpy.data.images.new(os.path.basename(out_path), width=res, height=res, alpha=False, float_buffer=False)
-    img.colorspace_settings.name = "Non-Color"
+    img.colorspace_settings.name = 'Non-Color'
     img.pixels[:] = [0.8] * (res * res * 4)
 
-    mat = bpy.data.materials.new("AOTarget")
+    mat = bpy.data.materials.new('AOTarget')
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
-    out_n = nt.nodes.new("ShaderNodeOutputMaterial")
-    emit_n = nt.nodes.new("ShaderNodeEmission")
-    ao_n = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    out_n = nt.nodes.new('ShaderNodeOutputMaterial')
+    emit_n = nt.nodes.new('ShaderNodeEmission')
+    ao_n = nt.nodes.new('ShaderNodeAmbientOcclusion')
     ao_n.samples = samples
     ao_n.inside = inside
     ao_n.only_local = False
-    ao_n.inputs["Distance"].default_value = dist
-    nt.links.new(ao_n.outputs["AO"], emit_n.inputs["Color"])
-    nt.links.new(emit_n.outputs["Emission"], out_n.inputs["Surface"])
+    ao_n.inputs['Distance'].default_value = dist
+    nt.links.new(ao_n.outputs['AO'], emit_n.inputs['Color'])
+    nt.links.new(emit_n.outputs['Emission'], out_n.inputs['Surface'])
 
-    tn = nt.nodes.new("ShaderNodeTexImage")
+    tn = nt.nodes.new('ShaderNodeTexImage')
     tn.image = img
     nt.nodes.active = tn
     tgt_obj.data.materials.clear()
     tgt_obj.data.materials.append(mat)
 
-    bpy.ops.object.select_all(action="DESELECT")
+    bpy.ops.object.select_all(action='DESELECT')
     tgt_obj.select_set(True)
     bpy.context.view_layer.objects.active = tgt_obj
     bpy.context.scene.cycles.samples = samples
-    bpy.ops.object.bake(type="EMIT", margin=16, use_clear=False)
+    bpy.ops.object.bake(type='EMIT', margin=16, use_clear=False)
 
     sc = bpy.context.scene
-    sc.render.image_settings.file_format = "PNG"
-    sc.render.image_settings.color_mode = "BW"
-    sc.render.image_settings.color_depth = "8"
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_mode = 'BW'
+    sc.render.image_settings.color_depth = '8'
     img.save_render(out_path)
     bpy.data.images.remove(img)
-    print(f"Baked {os.path.basename(out_path)} ({res}px, inside={inside}) in {time.time() - t0:.1f}s", flush=True)
+    print(f'Baked {os.path.basename(out_path)} ({res}px, inside={inside}) in {time.time() - t0:.1f}s', flush=True)
 
 
 def main():
     ict_dir, lps_glb, lps_clean_dir, out_dir = parse_args()
     os.makedirs(out_dir, exist_ok=True)
-    fx_dir = os.path.join(ict_dir, "FaceXModel")
+    fx_dir = os.path.join(ict_dir, 'FaceXModel')
 
     # 1) Extract CC0 realistic female & male heads BEFORE clearing the open bundle scene!
     cc0_fem = extract_cc0_face_cm(
-        "GEO-body_female_realistic", "GEO-body_female_realistic.eye.L", "GEO-body_female_realistic.eye.R"
+        'GEO-body_female_realistic', 'GEO-body_female_realistic.eye.L', 'GEO-body_female_realistic.eye.R'
     )
     cc0_mal = extract_cc0_face_cm(
-        "GEO-body_male_realistic", "GEO-body_male_realistic.eye.L", "GEO-body_male_realistic.eye.R"
+        'GEO-body_male_realistic', 'GEO-body_male_realistic.eye.L', 'GEO-body_male_realistic.eye.R'
     )
-    print(f"Extracted CC0 female ({len(cc0_fem[0])} v) & male ({len(cc0_mal[0])} v)", flush=True)
+    print(f'Extracted CC0 female ({len(cc0_fem[0])} v) & male ({len(cc0_mal[0])} v)', flush=True)
 
     # Load ICT-FaceKit neutral + top 40 identity PCA deltas + 68 landmarks
-    ict_v0, ict_vts, ict_groups = load_ict_obj(os.path.join(fx_dir, "generic_neutral_mesh.obj"))
-    ict_deltas = [load_v_only(os.path.join(fx_dir, f"identity{k:03d}.obj")) - ict_v0 for k in range(40)]
-    with open(os.path.join(fx_dir, "vertex_indices.json")) as f:
-        lm68 = json.load(f)["idx_to_landmark_verts"]
+    ict_v0, ict_vts, ict_groups = load_ict_obj(os.path.join(fx_dir, 'generic_neutral_mesh.obj'))
+    ict_deltas = [load_v_only(os.path.join(fx_dir, f'identity{k:03d}.obj')) - ict_v0 for k in range(40)]
+    with open(os.path.join(fx_dir, 'vertex_indices.json')) as f:
+        lm68 = json.load(f)['idx_to_landmark_verts']
 
-    print("Fitting semantic female_pca & male_pca axes from Blender Studio CC0 heads...", flush=True)
+    print('Fitting semantic female_pca & male_pca axes from Blender Studio CC0 heads...', flush=True)
     w_fem = fit_ict_pca_to_cc0(ict_v0, ict_deltas, *cc0_fem, n_modes=40)
     w_mal = fit_ict_pca_to_cc0(ict_v0, ict_deltas, *cc0_mal, n_modes=40)
     trait_axes = compute_landmark_trait_axes(ict_v0, ict_deltas, lm68, n_modes=40)
 
     axes_data = {
-        "n_modes": 40,
-        "female_pca": [round(float(x), 5) for x in w_fem],
-        "male_pca": [round(float(x), 5) for x in w_mal],
-        "sex_axis": [round(float(m - f), 5) for f, m in zip(w_fem, w_mal)],
-        "traits": trait_axes,
+        'n_modes': 40,
+        'female_pca': [round(float(x), 5) for x in w_fem],
+        'male_pca': [round(float(x), 5) for x in w_mal],
+        'sex_axis': [round(float(m - f), 5) for f, m in zip(w_fem, w_mal)],
+        'traits': trait_axes,
     }
-    with open(os.path.join(out_dir, "semantic_axes.json"), "w") as f:
+    with open(os.path.join(out_dir, 'semantic_axes.json'), 'w') as f:
         json.dump(axes_data, f, indent=2)
-    print("Saved semantic_axes.json", flush=True)
+    print('Saved semantic_axes.json', flush=True)
 
     # 2) Clean Cycles scene for linear Non-Color baking
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
-    sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
     sc.cycles.use_denoising = False
-    sc.view_settings.view_transform = "Raw"
-    sc.view_settings.look = "None"
+    sc.view_settings.view_transform = 'Raw'
+    sc.view_settings.look = 'None'
     sc.view_settings.exposure = 0.0
     sc.view_settings.gamma = 1.0
 
     # Build separate UDIM targets: M_Face (u in 0..1) and M_BackHead (u in 1..2 -> shifted 0..1), plus combined shell for AO/Shrinkwrap
-    face_obj = build_ict_bake_target("ICT_Face", ict_v0, ict_vts, ict_groups["M_Face"], u_offset=0.0, subsurf_levels=1)
-    back_obj = build_ict_bake_target("ICT_Back", ict_v0, ict_vts, ict_groups["M_BackHead"], u_offset=1.0, subsurf_levels=1)
-    both_faces = ict_groups["M_Face"] + ict_groups["M_BackHead"]
-    shell_obj = build_ict_bake_target("ICT_Shell", ict_v0, ict_vts, both_faces, u_offset=0.0, subsurf_levels=1)
+    face_obj = build_ict_bake_target('ICT_Face', ict_v0, ict_vts, ict_groups['M_Face'], u_offset=0.0, subsurf_levels=1)
+    back_obj = build_ict_bake_target(
+        'ICT_Back', ict_v0, ict_vts, ict_groups['M_BackHead'], u_offset=1.0, subsurf_levels=1
+    )
+    both_faces = ict_groups['M_Face'] + ict_groups['M_BackHead']
+    shell_obj = build_ict_bake_target('ICT_Shell', ict_v0, ict_vts, both_faces, u_offset=0.0, subsurf_levels=1)
     shell_obj.hide_render = True  # only used for Shrinkwrap target
 
     # Align Lee Perry-Smith 4K scan onto ICT-FaceKit
@@ -407,20 +421,24 @@ def main():
     # Bake 4K photogrammetry maps onto M_Face (2048px) and M_BackHead (1024px)
     back_obj.hide_render = True
     for fname, out_name, is_rgb in [
-        ("lps_clean_albedo_hp.png", "lps_face_albedo_hp.png", True),
-        ("lps_clean_pore_height.png", "lps_face_pore_height.png", False),
-        ("lps_clean_spec_hp.png", "lps_face_spec_hp.png", False),
+        ('lps_clean_albedo_hp.png', 'lps_face_albedo_hp.png', True),
+        ('lps_clean_pore_height.png', 'lps_face_pore_height.png', False),
+        ('lps_clean_spec_hp.png', 'lps_face_spec_hp.png', False),
     ]:
-        bake_emit_to_target(lps_obj, face_obj, os.path.join(lps_clean_dir, fname), os.path.join(out_dir, out_name), 2048, rgb=is_rgb)
+        bake_emit_to_target(
+            lps_obj, face_obj, os.path.join(lps_clean_dir, fname), os.path.join(out_dir, out_name), 2048, rgb=is_rgb
+        )
 
     face_obj.hide_render = True
     back_obj.hide_render = False
     for fname, out_name, is_rgb in [
-        ("lps_clean_albedo_hp.png", "lps_back_albedo_hp.png", True),
-        ("lps_clean_pore_height.png", "lps_back_pore_height.png", False),
-        ("lps_clean_spec_hp.png", "lps_back_spec_hp.png", False),
+        ('lps_clean_albedo_hp.png', 'lps_back_albedo_hp.png', True),
+        ('lps_clean_pore_height.png', 'lps_back_pore_height.png', False),
+        ('lps_clean_spec_hp.png', 'lps_back_spec_hp.png', False),
     ]:
-        bake_emit_to_target(lps_obj, back_obj, os.path.join(lps_clean_dir, fname), os.path.join(out_dir, out_name), 1024, rgb=is_rgb)
+        bake_emit_to_target(
+            lps_obj, back_obj, os.path.join(lps_clean_dir, fname), os.path.join(out_dir, out_name), 1024, rgb=is_rgb
+        )
 
     # Remove LPS source before baking true geometric AO & SSS thickness on ICT_Face + ICT_Back together!
     bpy.data.objects.remove(lps_obj, do_unlink=True)
@@ -429,13 +447,17 @@ def main():
     back_obj.hide_render = False
 
     # Bake Cavity AO (distance 2.6 cm) & SSS Thickness (inside=True, distance 4.5 cm -> thin ears/nostrils/lips glow!)
-    bake_ao_or_thickness(face_obj, os.path.join(out_dir, "ict_face_ao.png"), 2048, samples=16, inside=False, dist=2.6)
-    bake_ao_or_thickness(face_obj, os.path.join(out_dir, "ict_face_thickness.png"), 2048, samples=16, inside=True, dist=4.5)
-    bake_ao_or_thickness(back_obj, os.path.join(out_dir, "ict_back_ao.png"), 1024, samples=16, inside=False, dist=2.6)
-    bake_ao_or_thickness(back_obj, os.path.join(out_dir, "ict_back_thickness.png"), 1024, samples=16, inside=True, dist=4.5)
+    bake_ao_or_thickness(face_obj, os.path.join(out_dir, 'ict_face_ao.png'), 2048, samples=16, inside=False, dist=2.6)
+    bake_ao_or_thickness(
+        face_obj, os.path.join(out_dir, 'ict_face_thickness.png'), 2048, samples=16, inside=True, dist=4.5
+    )
+    bake_ao_or_thickness(back_obj, os.path.join(out_dir, 'ict_back_ao.png'), 1024, samples=16, inside=False, dist=2.6)
+    bake_ao_or_thickness(
+        back_obj, os.path.join(out_dir, 'ict_back_thickness.png'), 1024, samples=16, inside=True, dist=4.5
+    )
 
-    print("ALL ICT-FACEKIT V2 CYCLES BAKES + SEMANTIC PCA AXES DONE", flush=True)
+    print('ALL ICT-FACEKIT V2 CYCLES BAKES + SEMANTIC PCA AXES DONE', flush=True)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

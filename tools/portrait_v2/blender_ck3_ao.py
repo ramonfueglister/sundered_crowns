@@ -47,7 +47,11 @@ def compute_normals_and_bvhtree_ao(all_tiers, col_v_cm, col_f, seed=101):
 
         # Build canonical orthonormal frame `(on_s, sn_s)` on each sub-clump for continuous 6-sector BVH lookup
         tg_s = np.zeros_like(c_sub)
-        tg_s[:, 1:-1], tg_s[:, 0], tg_s[:, -1] = c_sub[:, 2:] - c_sub[:, :-2], c_sub[:, 1] - c_sub[:, 0], c_sub[:, -1] - c_sub[:, -2]
+        tg_s[:, 1:-1], tg_s[:, 0], tg_s[:, -1] = (
+            c_sub[:, 2:] - c_sub[:, :-2],
+            c_sub[:, 1] - c_sub[:, 0],
+            c_sub[:, -1] - c_sub[:, -2],
+        )
         tg_s /= np.linalg.norm(tg_s, axis=-1, keepdims=True) + 1e-8
         on_s = c_sub - skull_c[None, None, :]
         on_s -= (on_s * tg_s).sum(axis=-1, keepdims=True) * tg_s

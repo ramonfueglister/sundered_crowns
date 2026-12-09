@@ -40,7 +40,9 @@ def sample_2d_scalp_follicles(
         d_hl = el - (hairline_el_fn(az) + _hairline_jitter(az))
         d_p = (az - _part_curve_az(part_az, el, partless=partless) + np.pi) % (2.0 * np.pi) - np.pi
         hl_peak = np.exp(-(((d_hl - 0.018) / 0.032) ** 2))
-        part_peak = np.exp(-((az / 0.14) ** 2)) * smoothstep(0.46, 0.68, el) if partless else np.exp(-((d_p / 0.085) ** 2))
+        part_peak = (
+            np.exp(-((az / 0.14) ** 2)) * smoothstep(0.46, 0.68, el) if partless else np.exp(-((d_p / 0.085) ** 2))
+        )
         focus = 0.62 + 0.38 * np.maximum(hl_peak, part_peak)
         in_ear = (
             smoothstep(5.95, 6.30, np.abs(pts[:, 0]))
@@ -74,14 +76,14 @@ def sample_2d_scalp_follicles(
     hl_margin = np.clip((d_hl + 0.010) / 0.048, 0.0, 1.0)
 
     return {
-        "pts": r_pts,
-        "nrms": r_nrms,
-        "weights": r_w,
-        "az_root": az_root,
-        "el_root": el_root,
-        "d_part": d_part_raw,
-        "side_sign": side_sign,
-        "hl_margin": hl_margin,
+        'pts': r_pts,
+        'nrms': r_nrms,
+        'weights': r_w,
+        'az_root': az_root,
+        'el_root': el_root,
+        'd_part': d_part_raw,
+        'side_sign': side_sign,
+        'hl_margin': hl_margin,
     }
 
 
@@ -128,8 +130,8 @@ def _evaluate_side_streamlines(fol_pts, guide_arr, side_mask, k_pts, rng):
 
 def _build_scalp_backing_layer(skull: SkullField, foll, base_curves, part_az, partless, rng):
     """Recessed under-cranium canopy + 2,400 natural-luminance kissing parting root-arch strands (`ZERO` pink zipper!)."""
-    r_pts, r_nrms = foll["pts"], foll["nrms"]
-    el_root, d_part, side_sign, hl_margin = foll["el_root"], foll["d_part"], foll["side_sign"], foll["hl_margin"]
+    r_pts, r_nrms = foll['pts'], foll['nrms']
+    el_root, d_part, side_sign, hl_margin = foll['el_root'], foll['d_part'], foll['side_sign'], foll['hl_margin']
 
     cand = np.where((el_root > 0.48) & (hl_margin > 0.38))[0]
     if len(cand) == 0:
@@ -154,7 +156,9 @@ def _build_scalp_backing_layer(skull: SkullField, foll, base_curves, part_az, pa
     rad_scale = rng.uniform(1.24, 1.46, n_back).astype(np.float32)
 
     if partless:
-        cand_c = np.where((np.abs(foll["az_root"]) < 0.24) & (el_root > 0.48) & (el_root < 1.08) & (hl_margin > 0.10))[0]
+        cand_c = np.where((np.abs(foll['az_root']) < 0.24) & (el_root > 0.48) & (el_root < 1.08) & (hl_margin > 0.10))[
+            0
+        ]
         if len(cand_c) < 16:
             return c_back, out_n, groove_ao, strand_id, rad_scale
         n_ctr = 1200
@@ -207,7 +211,9 @@ def _build_scalp_backing_layer(skull: SkullField, foll, base_curves, part_az, pa
     norm_kiss = out_k
 
     w_cr = 0.018 + 0.006 * np.sin(el_k0[:, None] * 17.0 + 0.6)
-    center_dip = 1.0 - (0.52 + 0.10 * np.cos(el_k0[:, None] * 23.0)) * np.exp(-((d_k0[:, None] / w_cr) ** 2)) * (1.0 - smoothstep(0.0, 0.28, s))
+    center_dip = 1.0 - (0.52 + 0.10 * np.cos(el_k0[:, None] * 23.0)) * np.exp(-((d_k0[:, None] / w_cr) ** 2)) * (
+        1.0 - smoothstep(0.0, 0.28, s)
+    )
     g_kiss = np.clip((0.36 + 0.18 * s) * center_dip, 0.16, 0.52)
     id_kiss = rng.uniform(0.22, 0.78, n_kiss).astype(np.float32)
     rad_kiss = rng.uniform(0.92, 1.18, n_kiss).astype(np.float32)
@@ -274,8 +280,8 @@ def grow_progressive_clumped_groom(
     """Synthesizes a 3-tier shingled `6:1` flat-ribbon hair groom (`HST2` dict) with kissing parting root bridge."""
     _ = sub_clump_max
     rng = np.random.default_rng(seed)
-    r_pts, r_nrms = foll["pts"], foll["nrms"]
-    d_part, side_sign, hl_margin = foll["d_part"], foll["side_sign"], foll["hl_margin"]
+    r_pts, r_nrms = foll['pts'], foll['nrms']
+    d_part, side_sign, hl_margin = foll['d_part'], foll['side_sign'], foll['hl_margin']
     n_s = len(r_pts)
 
     g_left = np.stack([resample_catmull_rom(g, k_pts) for g in guides_left], axis=0)
@@ -283,7 +289,9 @@ def grow_progressive_clumped_groom(
 
     if partless:
         g_all = np.concatenate([g_left, g_right], axis=0)
-        stream, g0_curve, clump_gid, sub_uid = _evaluate_side_streamlines(r_pts, g_all, np.ones(n_s, dtype=bool), k_pts, rng)
+        stream, g0_curve, clump_gid, sub_uid = _evaluate_side_streamlines(
+            r_pts, g_all, np.ones(n_s, dtype=bool), k_pts, rng
+        )
     else:
         mask_l = side_sign < 0.0
         mask_r = ~mask_l
@@ -322,7 +330,11 @@ def grow_progressive_clumped_groom(
         lat_off = ((base_curve - r_pts[:, None, :]) * lat_dir[None, None, :]).sum(axis=-1)
         damp_lat = w_pf * (1.0 - smoothstep(0.08, 0.32, s))
         fan_glide = w_pf * (fan_glide_cm * s * ((1.0 - smoothstep(0.08, 0.42, s)) ** 1.15))
-        base_curve = base_curve - lat_dir[None, None, :] * (lat_off * damp_lat)[..., None] + up_b[:, None, :] * fan_glide[..., None]
+        base_curve = (
+            base_curve
+            - lat_dir[None, None, :] * (lat_off * damp_lat)[..., None]
+            + up_b[:, None, :] * fan_glide[..., None]
+        )
 
     u_tier = rng.random(n_s)
     is_tier0 = (u_tier < 0.30) & (hl_margin > 0.32)
@@ -346,10 +358,16 @@ def grow_progressive_clumped_groom(
 
     eff_clump = np.where(is_tier2, 0.86, np.maximum(clump_max, 0.68))[:, None]
     part_gate = 1.0 if partless else (0.35 + 0.65 * smoothstep(0.0, 0.22, np.abs(d_part)))
-    w_rib = eff_clump * (smoothstep(max(crown_clump_s, clump_start_s), 0.58, s) ** 1.25) * ((0.48 + 0.52 * hl_margin) * part_gate)[:, None]
+    w_rib = (
+        eff_clump
+        * (smoothstep(max(crown_clump_s, clump_start_s), 0.58, s) ** 1.25)
+        * ((0.48 + 0.52 * hl_margin) * part_gate)[:, None]
+    )
     w_rib = np.where(is_tier0[:, None], 0.0, w_rib)
 
-    hw_t = (0.5 * ribbon_width_cm * np.where(is_tier2, 0.72, 1.0))[:, None] * (1.0 - 0.52 * (smoothstep(0.62, 1.0, s) ** 1.2))
+    hw_t = (0.5 * ribbon_width_cm * np.where(is_tier2, 0.72, 1.0))[:, None] * (
+        1.0 - 0.52 * (smoothstep(0.62, 1.0, s) ** 1.2)
+    )
     ht_t = (0.5 * ribbon_thick_cm) * (1.0 - 0.55 * smoothstep(0.65, 1.0, s))
     arch_out = -0.14 * (u_rib[:, None] ** 2) + 0.042 * np.cos(sub_ph_rib) * smoothstep(0.12, 0.36, s)
 
@@ -360,7 +378,7 @@ def grow_progressive_clumped_groom(
     tier_lift = np.where(is_tier0, -0.28, np.where(is_tier2, 0.24, 0.05))[:, None] * smoothstep(0.14, 0.46, s)
 
     is_fly = rng.random(n_s) < 0.020
-    fly_lift = np.where(is_fly, 1.0, 0.0)[:, None] * (0.24 * (s ** 1.15) + 0.08 * np.sin(s * 9.0 + u_rib[:, None] * 3.0))
+    fly_lift = np.where(is_fly, 1.0, 0.0)[:, None] * (0.24 * (s**1.15) + 0.08 * np.sin(s * 9.0 + u_rib[:, None] * 3.0))
     micro_w = wave_amp_cm * 0.35 * np.sin(s * 8.5 + sub_ph_rib) * smoothstep(0.16, 0.52, s)
 
     rib_target = (
@@ -374,7 +392,11 @@ def grow_progressive_clumped_groom(
     curves[:, 0, :] = r_pts + r_nrms * 0.020
 
     sub_tip = rng.uniform(0.84, 1.04, n_subs)[sub_uid]
-    len_mult = np.clip((0.48 + 0.52 * (hl_margin ** 0.50)) * sub_tip * (0.98 - 0.06 * (u_rib ** 2)) * rng.uniform(0.90, 1.03, n_s), 0.45, 1.04)
+    len_mult = np.clip(
+        (0.48 + 0.52 * (hl_margin**0.50)) * sub_tip * (0.98 - 0.06 * (u_rib**2)) * rng.uniform(0.90, 1.03, n_s),
+        0.45,
+        1.04,
+    )
     s_eval = s * len_mult[:, None]
     idx0 = np.clip(np.floor(s_eval * (k_pts - 1)).astype(np.int32), 0, k_pts - 2)
     fr = np.clip(s_eval * (k_pts - 1) - idx0, 0.0, 1.0)[..., None]
@@ -397,21 +419,24 @@ def grow_progressive_clumped_groom(
     n_rib /= np.linalg.norm(n_rib, axis=-1, keepdims=True) + 1e-8
 
     w_rel = smoothstep(0.18, 0.50, s) * (0.35 + 0.65 * hl_margin)[:, None]
-    lock_nrms = n_canopy * (1.0 - w_rel[..., None]) + np.where(is_tier0[:, None, None], n_canopy, n_rib) * w_rel[..., None]
+    lock_nrms = (
+        n_canopy * (1.0 - w_rel[..., None]) + np.where(is_tier0[:, None, None], n_canopy, n_rib) * w_rel[..., None]
+    )
     lock_nrms /= np.linalg.norm(lock_nrms, axis=-1, keepdims=True) + 1e-8
 
     crown_ao = 0.86 + 0.14 * smoothstep(0.0, 0.30, s)
     sub_ao = 0.74 + 0.26 * (0.5 + 0.5 * np.cos(sub_ph_rib))
     wave_crest_ao = 0.78 + 0.22 * np.sin(s * wave_freq + cl_wave_ph + tier2_ph)
-    t1_ao = groove_floor + (0.94 - groove_floor) * ((1.0 - 0.86 * (u_rib[:, None] ** 2)) ** 1.35) * sub_ao * wave_crest_ao * (0.48 + 0.52 * v_top)
-    t2_ao = (
-        (groove_floor + 0.08)
-        + (0.92 - groove_floor) * ((1.0 - 0.82 * (u_rib[:, None] ** 2)) ** 1.25) * sub_ao * wave_crest_ao * (0.55 + 0.45 * v_top) * 1.08
-    )
+    t1_ao = groove_floor + (0.94 - groove_floor) * (
+        (1.0 - 0.86 * (u_rib[:, None] ** 2)) ** 1.35
+    ) * sub_ao * wave_crest_ao * (0.48 + 0.52 * v_top)
+    t2_ao = (groove_floor + 0.08) + (0.92 - groove_floor) * (
+        (1.0 - 0.82 * (u_rib[:, None] ** 2)) ** 1.25
+    ) * sub_ao * wave_crest_ao * (0.55 + 0.45 * v_top) * 1.08
     t0_ao = (0.72 + 0.28 * crown_ao) * (1.0 - 0.74 * smoothstep(0.16, 0.48, s))
     tier_ao = np.where(is_tier0[:, None], t0_ao, np.where(is_tier2[:, None], t2_ao, t1_ao))
 
-    el_r = foll["el_root"][:, None]
+    el_r = foll['el_root'][:, None]
     pw_s = 0.036 + 0.008 * np.sin(el_r * 17.0 + 0.6)
     part_shadow = (
         1.0
@@ -430,9 +455,13 @@ def grow_progressive_clumped_groom(
     sub_tone = rng.random(n_subs)[sub_uid]
     cl_tone_id = rng.random(n_clumps)[clump_gid]
     sub_stripe = 0.5 + 0.5 * np.cos(11.0 * np.pi * u_rib + cl_sub_off[:, 0])
-    strand_id = np.clip(0.34 * cl_tone_id + 0.32 * sub_tone + 0.22 * sub_stripe + 0.12 * rng.random(n_s), 0.0, 1.0).astype(np.float32)
+    strand_id = np.clip(
+        0.34 * cl_tone_id + 0.32 * sub_tone + 0.22 * sub_stripe + 0.12 * rng.random(n_s), 0.0, 1.0
+    ).astype(np.float32)
     rad_scale = np.clip(
-        (0.68 + 0.38 * (hl_margin ** 0.55)) * rng.uniform(0.92, 1.16, n_s) * np.where(is_fly, 0.58, np.where(is_tier0, 1.24, 1.0)),
+        (0.68 + 0.38 * (hl_margin**0.55))
+        * rng.uniform(0.92, 1.16, n_s)
+        * np.where(is_fly, 0.58, np.where(is_tier0, 1.24, 1.0)),
         0.52,
         1.44,
     ).astype(np.float32)
@@ -451,5 +480,5 @@ def grow_progressive_clumped_groom(
         crown_clamp=crown_clamp,
         min_clear_cm=min_clear_cm,
         part_x=None,
-        kind="hair",
+        kind='hair',
     )

@@ -20,7 +20,9 @@ def build_standing_neck_collar(
     thetas = np.linspace(split_rad, 2.0 * np.pi - split_rad, nu)
     center_z = -1.35
 
-    neck_pts = ict_skin_pts[(ict_skin_pts[:, 1] > -16.6) & (ict_skin_pts[:, 1] < -8.0) & (np.abs(ict_skin_pts[:, 0]) < 7.2)]
+    neck_pts = ict_skin_pts[
+        (ict_skin_pts[:, 1] > -16.6) & (ict_skin_pts[:, 1] < -8.0) & (np.abs(ict_skin_pts[:, 0]) < 7.2)
+    ]
     n_th = np.arctan2(neck_pts[:, 0], neck_pts[:, 2] - center_z) % (2.0 * np.pi)
     n_r = np.hypot(neck_pts[:, 0], neck_pts[:, 2] - center_z)
 
@@ -40,7 +42,7 @@ def build_standing_neck_collar(
 
     for iu, th in enumerate(thetas):
         front_f = 0.5 + 0.5 * np.cos(th)
-        yb = y_base_back * (1.0 - front_f) + y_base_front * (front_f ** 1.22)
+        yb = y_base_back * (1.0 - front_f) + y_base_front * (front_f**1.22)
         end_d = min(th - split_rad, (2.0 * np.pi - split_rad) - th)
         h_loc = height_cm * (0.62 + 0.38 * min(1.0, end_d / 0.14))
         d_ang = np.abs(((n_th - th + np.pi) % (2.0 * np.pi)) - np.pi)
@@ -73,7 +75,7 @@ def build_standing_neck_collar(
 
 def _eval_smooth_tangent_surface(tree, target_pos, target_nrm, q_pts, k_nn=14):
     dists, ii = tree.query(q_pts, k=min(k_nn, len(target_pos)))
-    w = 1.0 / (dists ** 2 + 0.16)
+    w = 1.0 / (dists**2 + 0.16)
     w /= w.sum(axis=1, keepdims=True)
     p_avg = (target_pos[ii] * w[:, :, None]).sum(axis=1)
     n_avg = (target_nrm[ii] * w[:, :, None]).sum(axis=1)
@@ -159,13 +161,13 @@ def build_surface_projected_band(
 
 def sample_3d_armscye_seam_curve(carrier, side_sign=1.0, w_target=0.125, garment_pos=None):
     """Extracts the continuous 3D set-in sleeve shoulder armscye loop directly on `garment_pos` (`front armpit -> acromion -> rear armpit`)."""
-    cp = garment_pos if garment_pos is not None else carrier["cloth_pos"]
-    base_cp = carrier["cloth_pos"]
+    cp = garment_pos if garment_pos is not None else carrier['cloth_pos']
+    base_cp = carrier['cloth_pos']
     if garment_pos is not None:
         _, nn = cKDTree(base_cp).query(cp)
-        wa_s = carrier["w_arm"][nn] * np.sign(carrier["w_arm_signed"][nn] + 1e-6) * side_sign
+        wa_s = carrier['w_arm'][nn] * np.sign(carrier['w_arm_signed'][nn] + 1e-6) * side_sign
     else:
-        wa_s = carrier["w_arm"] * np.sign(carrier["w_arm_signed"] + 1e-6) * side_sign
+        wa_s = carrier['w_arm'] * np.sign(carrier['w_arm_signed'] + 1e-6) * side_sign
     tol = min(0.045, max(0.018, w_target * 0.52))
     m = (wa_s > w_target - tol) & (wa_s < w_target + tol) & (cp[:, 1] > -24.5)
     ring_p = cp[m]
@@ -184,7 +186,7 @@ def sample_3d_armscye_seam_curve(carrier, side_sign=1.0, w_target=0.125, garment
 
 
 def sample_3d_mantle_rim_curve(cape_carrier, x_left_fn, x_right_fn, y_back_neck=-12.8, y_shoulder=-14.8, y_bot=-34.8):
-    cp = cape_carrier["cloth_pos"]
+    cp = cape_carrier['cloth_pos']
     front_m = cp[:, 2] > -0.8
     cp_f = cp[front_m]
     tree_f = cKDTree(cp_f[:, :2])
@@ -204,14 +206,14 @@ def sample_3d_mantle_rim_curve(cape_carrier, x_left_fn, x_right_fn, y_back_neck=
     for yq in np.linspace(y_bot, y_shoulder, 24):
         xq = float(x_left_fn(yq))
         dists, ii = tree_f.query([xq, yq], k=6)
-        w = 1.0 / (dists ** 2 + 0.15)
+        w = 1.0 / (dists**2 + 0.15)
         pts_3d.append((cp_f[ii] * (w / w.sum())[:, None]).sum(axis=0))
 
     th_l = float(np.arctan2(pts_3d[-1][0], pts_3d[-1][2] + 1.4))
     yq_r = float(y_shoulder)
     xq_r = float(x_right_fn(yq_r))
     dists_r, ii_r = tree_f.query([xq_r, yq_r], k=6)
-    w_r = 1.0 / (dists_r ** 2 + 0.15)
+    w_r = 1.0 / (dists_r**2 + 0.15)
     pt_r_top = (cp_f[ii_r] * (w_r / w_r.sum())[:, None]).sum(axis=0)
     th_r = float(np.arctan2(pt_r_top[0], pt_r_top[2] + 1.4))
 
@@ -226,13 +228,13 @@ def sample_3d_mantle_rim_curve(cape_carrier, x_left_fn, x_right_fn, y_back_neck=
         back_f = 0.5 - 0.5 * np.cos(aw)
         yb = y_shoulder * (1.0 - back_f) + y_back_neck * back_f
         d_c, ii_c = tree_cyl.query([aw * 14.0, yb], k=8)
-        wc = 1.0 / (d_c ** 2 + 0.15)
+        wc = 1.0 / (d_c**2 + 0.15)
         pts_3d.append((cp[ii_c % len(cp)] * (wc / wc.sum())[:, None]).sum(axis=0))
 
     for yq in np.linspace(y_shoulder, y_bot, 24):
         xq = float(x_right_fn(yq))
         dists, ii = tree_f.query([xq, yq], k=6)
-        w = 1.0 / (dists ** 2 + 0.15)
+        w = 1.0 / (dists**2 + 0.15)
         pts_3d.append((cp_f[ii] * (w / w.sum())[:, None]).sum(axis=0))
 
     return np.array(pts_3d, dtype=np.float64)
@@ -247,8 +249,8 @@ def build_plush_fur_facing(
     seed=71,
 ):
     """Builds a clumped 3D fur shawl collar + ~380 layered alpha guard-hair tuft cards (eliminates rubber-sausage fur edges!)."""
-    target_pos = cape_carrier["cloth_pos"]
-    target_nrm = cape_carrier["cloth_nrm"]
+    target_pos = cape_carrier['cloth_pos']
+    target_nrm = cape_carrier['cloth_nrm']
     tree = cKDTree(target_pos)
 
     c_raw = np.asarray(rim_3d_pts, dtype=np.float64).copy()
@@ -309,8 +311,8 @@ def build_plush_fur_facing(
     c_pos, c_nrm_l, c_uv, c_ao, c_idx = [], [], [], [], []
     v_off = 0
     rows_spec = [
-        (1, -0.92, 0.16, 0.62, 1.25),   # Dense overlapping outer silhouette fur fringe!
-        (7, 0.92, 0.16, 0.60, 1.25),    # Dense overlapping inner cloth-seam fur fringe!
+        (1, -0.92, 0.16, 0.62, 1.25),  # Dense overlapping outer silhouette fur fringe!
+        (7, 0.92, 0.16, 0.60, 1.25),  # Dense overlapping inner cloth-seam fur fringe!
     ]
     n_sub = (ns - 2) * 2
     for k_sub in range(n_sub):
@@ -326,7 +328,11 @@ def build_plush_fur_facing(
             n_loc = n_grid[i0, j_col] * (1.0 - fr) + n_grid[i0 + 1, j_col] * fr
             n_loc /= np.linalg.norm(n_loc) + 1e-8
             root = p_interp - n_loc * 0.03
-            grow = s_dir * (s_bias + rng.uniform(-0.10, 0.10)) + n_loc * (n_bias + rng.uniform(0.0, 0.10)) + t_dir * rng.uniform(-0.22, 0.28)
+            grow = (
+                s_dir * (s_bias + rng.uniform(-0.10, 0.10))
+                + n_loc * (n_bias + rng.uniform(0.0, 0.10))
+                + t_dir * rng.uniform(-0.22, 0.28)
+            )
             grow /= np.linalg.norm(grow) + 1e-8
             w_vec = np.cross(grow, n_loc)
             if np.linalg.norm(w_vec) < 1e-4:
@@ -342,16 +348,21 @@ def build_plush_fur_facing(
             if np.dot(cn, n_loc) < 0:
                 cn = -cn
 
-            quad6 = np.array([
-                root - w_vec * hw,
-                root + w_vec * hw,
-                mid - w_vec * (hw * 0.90),
-                mid + w_vec * (hw * 0.90),
-                tip - w_vec * (hw * 0.60),
-                tip + w_vec * (hw * 0.60),
-            ], dtype=np.float32)
+            quad6 = np.array(
+                [
+                    root - w_vec * hw,
+                    root + w_vec * hw,
+                    mid - w_vec * (hw * 0.90),
+                    mid + w_vec * (hw * 0.90),
+                    tip - w_vec * (hw * 0.60),
+                    tip + w_vec * (hw * 0.60),
+                ],
+                dtype=np.float32,
+            )
             u_off = float(rng.uniform(0.0, 0.65))
-            uv6 = np.array([[0.0, 0.02], [1.0, 0.02], [0.04, 0.50], [0.96, 0.50], [0.14, 0.98], [0.86, 0.98]], dtype=np.float32)
+            uv6 = np.array(
+                [[0.0, 0.02], [1.0, 0.02], [0.04, 0.50], [0.96, 0.50], [0.14, 0.98], [0.86, 0.98]], dtype=np.float32
+            )
             uv6[:, 0] = uv6[:, 0] * 0.35 + u_off
             ao6 = np.array([0.62, 0.62, 0.86, 0.86, 0.98, 0.98], dtype=np.float32)
             nrm6 = np.broadcast_to(cn.astype(np.float32), (6, 3)).copy()
@@ -382,7 +393,7 @@ def bake_outfit_contact_ao(parts_list):
         occluders = [
             p[2][0]
             for j, p in enumerate(parts_list)
-            if j > idx_p and p[0] not in ("gem_ruby", "gem_emerald", "gem_sapphire", "fur_sable", "fur_ermine")
+            if j > idx_p and p[0] not in ('gem_ruby', 'gem_emerald', 'gem_sapphire', 'fur_sable', 'fur_ermine')
         ]
         ao_new = ao.copy()
         if occluders:

@@ -146,7 +146,12 @@ export async function loadIctHeadPack(
     eyeLVerts: collectVerts(submeshes, ['sclera_l', 'iris_l']),
     eyeRVerts: collectVerts(submeshes, ['sclera_r', 'iris_r']),
   };
-  return { pack, loadMs: performance.now() - t0, bytesGz: isGz ? bytes.byteLength : headerLen || raw.byteLength, bytesRaw: raw.byteLength };
+  return {
+    pack,
+    loadMs: performance.now() - t0,
+    bytesGz: isGz ? bytes.byteLength : headerLen || raw.byteLength,
+    bytesRaw: raw.byteLength,
+  };
 }
 
 function rotateEyeGroup(pos: Float32Array, verts: Int32Array, yawRad: number, pitchRad: number): void {

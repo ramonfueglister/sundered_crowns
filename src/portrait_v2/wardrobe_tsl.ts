@@ -111,7 +111,7 @@ function loadTileTex(loader: TextureLoader, url: string, srgb: boolean): Promise
   return new Promise((resolve, reject) => {
     loader.load(
       `${url}${bust}`,
-      tex => {
+      (tex) => {
         tex.colorSpace = srgb ? SRGBColorSpace : '';
         tex.wrapS = RepeatWrapping;
         tex.wrapT = RepeatWrapping;
@@ -171,16 +171,32 @@ export async function loadWardrobePack(
 
   const loader = new TextureLoader();
   const [
-    woolA, woolN, woolArm,
-    gambesonA, gambesonN, gambesonArm,
-    velvetA, velvetN, velvetArm,
-    linenA, linenN, linenArm,
-    leatherA, leatherN, leatherArm,
-    jacquardA, jacquardN, jacquardArm,
-    brocadeA, brocadeN,
-    goldA, goldN,
-    chainmailA, chainmailN,
-    ermineA, ermineN,
+    woolA,
+    woolN,
+    woolArm,
+    gambesonA,
+    gambesonN,
+    gambesonArm,
+    velvetA,
+    velvetN,
+    velvetArm,
+    linenA,
+    linenN,
+    linenArm,
+    leatherA,
+    leatherN,
+    leatherArm,
+    jacquardA,
+    jacquardN,
+    jacquardArm,
+    brocadeA,
+    brocadeN,
+    goldA,
+    goldN,
+    chainmailA,
+    chainmailN,
+    ermineA,
+    ermineN,
     sableA,
   ] = await Promise.all([
     loadTileTex(loader, `${texBase}/wool_a.webp`, true),
@@ -215,16 +231,32 @@ export async function loadWardrobePack(
   return {
     assets,
     tex: {
-      woolA, woolN, woolArm,
-      gambesonA, gambesonN, gambesonArm,
-      velvetA, velvetN, velvetArm,
-      linenA, linenN, linenArm,
-      leatherA, leatherN, leatherArm,
-      jacquardA, jacquardN, jacquardArm,
-      brocadeA, brocadeN,
-      goldA, goldN,
-      chainmailA, chainmailN,
-      ermineA, ermineN,
+      woolA,
+      woolN,
+      woolArm,
+      gambesonA,
+      gambesonN,
+      gambesonArm,
+      velvetA,
+      velvetN,
+      velvetArm,
+      linenA,
+      linenN,
+      linenArm,
+      leatherA,
+      leatherN,
+      leatherArm,
+      jacquardA,
+      jacquardN,
+      jacquardArm,
+      brocadeA,
+      brocadeN,
+      goldA,
+      goldN,
+      chainmailA,
+      chainmailN,
+      ermineA,
+      ermineN,
       sableA,
     },
     bytesGz: isGz ? bytes.byteLength : headerLen || raw.byteLength,
@@ -298,19 +330,26 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
     const aSample = texture(alb, u);
     const armSample = texture(arm, u);
     const uTint = uniform(c);
-    m.colorNode = aSample.rgb.mul(uTint).mul(mix(float(1.0), armSample.r, float(0.76))).mul(wardAO);
+    m.colorNode = aSample.rgb
+      .mul(uTint)
+      .mul(mix(float(1.0), armSample.r, float(0.76)))
+      .mul(wardAO);
     m.roughnessNode = clamp(armSample.g.add(roughAdd), float(0.38), float(0.95));
     m.normalNode = normalMap(texture(nrm, u), vec2(nrmStr, nrmStr));
     return m;
   }
 
   function buildMaterial(matId: string, tintHex: string): Material {
-    if (matId === 'wool') return buildFabric(tex.woolA, tex.woolN, tex.woolArm, tintHex, 0.56, 0.68, 0.10, 1.75);
-    if (matId === 'gambeson') return buildFabric(tex.gambesonA, tex.gambesonN, tex.gambesonArm, tintHex, 0.34, 0.78, 0.14, 1.85);
-    if (matId === 'velvet') return buildFabric(tex.velvetA, tex.velvetN, tex.velvetArm, tintHex, 0.66, 0.52, 0.08, 1.48);
-    if (matId === 'linen') return buildFabric(tex.linenA, tex.linenN, tex.linenArm, tintHex, 0.30, 0.76, 0.12, 1.82);
-    if (matId === 'jacquard') return buildFabric(tex.jacquardA, tex.jacquardN, tex.jacquardArm, tintHex, 0.62, 0.48, 0.04, 1.65);
-    if (matId === 'leather') return buildFabric(tex.leatherA, tex.leatherN, tex.leatherArm, tintHex, 0.14, 0.72, -0.06, 1.35);
+    if (matId === 'wool') return buildFabric(tex.woolA, tex.woolN, tex.woolArm, tintHex, 0.56, 0.68, 0.1, 1.75);
+    if (matId === 'gambeson')
+      return buildFabric(tex.gambesonA, tex.gambesonN, tex.gambesonArm, tintHex, 0.34, 0.78, 0.14, 1.85);
+    if (matId === 'velvet')
+      return buildFabric(tex.velvetA, tex.velvetN, tex.velvetArm, tintHex, 0.66, 0.52, 0.08, 1.48);
+    if (matId === 'linen') return buildFabric(tex.linenA, tex.linenN, tex.linenArm, tintHex, 0.3, 0.76, 0.12, 1.82);
+    if (matId === 'jacquard')
+      return buildFabric(tex.jacquardA, tex.jacquardN, tex.jacquardArm, tintHex, 0.62, 0.48, 0.04, 1.65);
+    if (matId === 'leather')
+      return buildFabric(tex.leatherA, tex.leatherN, tex.leatherArm, tintHex, 0.14, 0.72, -0.06, 1.35);
 
     if (matId === 'brocade') {
       const c = new Color(tintHex);
@@ -324,10 +363,10 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
       const wardAO = pow(clamp(attribute('aWardAO', 'float'), float(0.32), float(1.0)), float(1.22));
       const b = texture(tex.brocadeA, u);
       const goldM = b.a;
-      const clothCol = uniform(c).mul(b.r.mul(1.20));
-      const goldCol = vec3(0.92, 0.70, 0.26).mul(b.g.mul(1.30));
+      const clothCol = uniform(c).mul(b.r.mul(1.2));
+      const goldCol = vec3(0.92, 0.7, 0.26).mul(b.g.mul(1.3));
       m.colorNode = mix(clothCol, goldCol, goldM).mul(wardAO);
-      m.metalnessNode = goldM.mul(0.90);
+      m.metalnessNode = goldM.mul(0.9);
       m.roughnessNode = mix(float(0.72), float(0.22), goldM);
       m.normalNode = normalMap(texture(tex.brocadeN, u), vec2(1.42, 1.42));
       return m;
@@ -336,7 +375,7 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
     if (matId === 'chainmail') {
       const m = new MeshPhysicalNodeMaterial({ side: DoubleSide });
       const u = uv();
-      const wardAO = clamp(attribute('aWardAO', 'float'), float(0.40), float(1.0));
+      const wardAO = clamp(attribute('aWardAO', 'float'), float(0.4), float(1.0));
       const cm = texture(tex.chainmailA, u);
       const ringM = cm.a;
       m.colorNode = cm.rgb.mul(uniform(new Color(tintHex))).mul(wardAO);
@@ -366,7 +405,7 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
       const m = new MeshPhysicalNodeMaterial({
         side: DoubleSide,
         metalness: 0.0,
-        roughness: isSable ? 0.70 : 0.80,
+        roughness: isSable ? 0.7 : 0.8,
         sheen: 1.0,
         sheenRoughness: 0.42,
         sheenColor: new Color(isSable ? '#e8bc8e' : '#fff8ee'),
@@ -378,14 +417,20 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
       const s1 = sin(u.x.mul(135.0)).mul(0.5).add(0.5);
       const s2 = sin(u.x.mul(290.0).add(1.7)).mul(0.5).add(0.5);
       const s3 = sin(u.x.mul(72.0).sub(0.8)).mul(0.5).add(0.5);
-      const hairComb = s1.mul(0.46).add(s2.mul(0.34)).add(s3.mul(0.20));
+      const hairComb = s1.mul(0.46).add(s2.mul(0.34)).add(s3.mul(0.2));
       const sideMask = smoothstep(float(0.0), float(0.24), abs(u.x.mul(2.85).mod(1.0).sub(0.5)).negate().add(0.5));
       const tipFade = float(1.0).sub(pow(clamp(u.y, float(0.0), float(1.0)), float(1.35)).mul(0.86));
-      m.opacityNode = hairComb.mul(tipFade).mul(float(0.55).add(sideMask.mul(0.85))).mul(1.55);
+      m.opacityNode = hairComb
+        .mul(tipFade)
+        .mul(float(0.55).add(sideMask.mul(0.85)))
+        .mul(1.55);
 
       const peltCol = texture(isSable ? tex.sableA : tex.ermineA, vec2(u.x.mul(1.8), u.y.mul(0.9))).rgb;
       const rootToTip = mix(float(0.68), float(1.02), smoothstep(float(0.05), float(0.88), u.y));
-      m.colorNode = peltCol.mul(uniform(new Color(tintHex))).mul(rootToTip).mul(wardAO);
+      m.colorNode = peltCol
+        .mul(uniform(new Color(tintHex)))
+        .mul(rootToTip)
+        .mul(wardAO);
       return m;
     }
 
@@ -396,12 +441,14 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
         metalness: 0.0,
         roughness: isSable ? 0.76 : 0.86,
         sheen: 0.94,
-        sheenRoughness: isSable ? 0.48 : 0.60,
+        sheenRoughness: isSable ? 0.48 : 0.6,
         sheenColor: new Color(isSable ? '#d8a87c' : '#fff6ea'),
       });
       const u = uv();
       const wardAO = clamp(attribute('aWardAO', 'float'), float(0.38), float(1.0));
-      m.colorNode = texture(isSable ? tex.sableA : tex.ermineA, u).rgb.mul(uniform(new Color(tintHex))).mul(wardAO);
+      m.colorNode = texture(isSable ? tex.sableA : tex.ermineA, u)
+        .rgb.mul(uniform(new Color(tintHex)))
+        .mul(wardAO);
       m.normalNode = normalMap(texture(tex.ermineN, u), vec2(1.55, 1.55));
       return m;
     }
@@ -424,7 +471,7 @@ export function createWardrobeMaterialBank(tex: WardrobeTexSet): WardrobeMateria
     m.colorNode = uGem.mul(float(0.22).add(pow(ndv, float(1.3)).mul(0.85)));
     // Internal cabochon caustic crescent on the lower/opposite hemisphere opposite the key light!
     const caustic = pow(saturate(dot(N, vec3(0.42, -0.58, 0.69))), float(2.4)).mul(ndv);
-    const glowTint = vec3(gemCol.r * 1.55, gemCol.g * 1.25, gemCol.b * 1.20);
+    const glowTint = vec3(gemCol.r * 1.55, gemCol.g * 1.25, gemCol.b * 1.2);
     m.emissiveNode = glowTint.mul(caustic).mul(1.15);
     return m;
   }

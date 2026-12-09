@@ -59,7 +59,7 @@ function buildIdentity(
 }
 
 function loadBackdrop(url: string): Promise<HTMLImageElement | null> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
       backdropTheme: 'palace_lattice',
       look: {
         skinHex: '#e8b38f',
-        melanin: 0.10,
+        melanin: 0.1,
         ageFactor: 0.05,
         poreStrength: 1.24,
         stubble: 0.0,
@@ -131,7 +131,7 @@ async function main(): Promise<void> {
         },
         {
           assetId: 'brows_3d_female',
-          look: { baseHex: '#2e1b11', greyRatio: 0.0, roughR: 0.30, sheen: 0.12 },
+          look: { baseHex: '#2e1b11', greyRatio: 0.0, roughR: 0.3, sheen: 0.12 },
         },
       ],
       wardrobe: ['torso_female', 'garment_eleanor_gown'],
@@ -148,7 +148,7 @@ async function main(): Promise<void> {
         browDown_L: 0.88,
         browDown_R: 0.82,
         eyeSquint_L: 0.44,
-        eyeSquint_R: 0.40,
+        eyeSquint_R: 0.4,
         noseSneer_L: 0.15,
         noseSneer_R: 0.12,
         mouthPress_L: 0.34,
@@ -161,7 +161,7 @@ async function main(): Promise<void> {
       pitchDeg: 3.5,
       rollDeg: -2.0,
       shoulderTiltDeg: 2.6,
-      gazeFollow: 0.90,
+      gazeFollow: 0.9,
       backdropTheme: 'battlement_sky',
       look: {
         skinHex: '#cf926e',
@@ -173,7 +173,7 @@ async function main(): Promise<void> {
         beardHex: '#342014',
         rosiness: 0.64,
         imperfection: 0.44,
-        browOpacity: 0.40,
+        browOpacity: 0.4,
         irisOuterHex: '#3b2a19',
         irisInnerHex: '#9c7232',
         browHex: '#2b1b11',
@@ -186,7 +186,7 @@ async function main(): Promise<void> {
         },
         {
           assetId: 'beard_ck3_connected',
-          look: { baseHex: '#25150c', greyRatio: 0.02, roughR: 0.30, sheen: 0.32 },
+          look: { baseHex: '#25150c', greyRatio: 0.02, roughR: 0.3, sheen: 0.32 },
         },
         {
           assetId: 'brows_3d_warrior',
@@ -205,11 +205,11 @@ async function main(): Promise<void> {
         sculpt_elder: 0.42,
         browOuterUp_L: 0.24,
         browDown_R: 0.28,
-        eyeSquint_R: 0.40,
+        eyeSquint_R: 0.4,
         eyeSquint_L: 0.14,
         mouthSmile_L: 0.42,
         mouthDimple_L: 0.48,
-        noseSneer_R: 0.20,
+        noseSneer_R: 0.2,
         eyeBlink_L: 0.08,
         eyeBlink_R: 0.18,
       },
@@ -242,7 +242,7 @@ async function main(): Promise<void> {
         },
         {
           assetId: 'beard_ck3_chancellor',
-          look: { baseHex: '#24160f', greyRatio: 0.05, templeSilver: 0.12, roughR: 0.30, sheen: 0.30 },
+          look: { baseHex: '#24160f', greyRatio: 0.05, templeSilver: 0.12, roughR: 0.3, sheen: 0.3 },
         },
         {
           assetId: 'brows_3d_male',
@@ -255,7 +255,13 @@ async function main(): Promise<void> {
       id: 'v2_matilda',
       label: 'Dowager Matilda (60)',
       subtitle: 'Silver Waves · Jeweled Gold Crown & Ermine Mantle',
-      idWeights: buildIdentity(ax, 'female', 1.24, { face_length: 0.22, lip_fullness: -0.10, nose_width: -0.28, jaw_width: -0.46 }, 404),
+      idWeights: buildIdentity(
+        ax,
+        'female',
+        1.24,
+        { face_length: 0.22, lip_fullness: -0.1, nose_width: -0.28, jaw_width: -0.46 },
+        404,
+      ),
       expWeights: {
         sculpt_feminine: 1.0,
         sculpt_elder: 1.18,
@@ -266,8 +272,8 @@ async function main(): Promise<void> {
         mouthSmile_R: 0.14,
         cheekRaiser_L: 0.18,
         cheekRaiser_R: 0.18,
-        eyeSquint_L: 0.20,
-        eyeSquint_R: 0.20,
+        eyeSquint_L: 0.2,
+        eyeSquint_R: 0.2,
         eyeBlink_L: 0.14,
         eyeBlink_R: 0.14,
       },
@@ -285,7 +291,7 @@ async function main(): Promise<void> {
         stubble: 0.0,
         rosiness: 0.64,
         imperfection: 0.46,
-        browOpacity: 0.40,
+        browOpacity: 0.4,
         irisOuterHex: '#2c4454',
         irisInnerHex: '#8fa09a',
         browHex: '#595048',
@@ -314,8 +320,8 @@ async function main(): Promise<void> {
         browInnerUp_R: 0.48,
         browDown_L: 0.18,
         browDown_R: 0.18,
-        eyeWide_L: 0.20,
-        eyeWide_R: 0.20,
+        eyeWide_L: 0.2,
+        eyeWide_R: 0.2,
         cheekRaiser_L: 0.18,
         cheekRaiser_R: 0.18,
         jawOpen: 0.06,
@@ -324,7 +330,7 @@ async function main(): Promise<void> {
       pitchDeg: -3.5,
       rollDeg: 1.0,
       shoulderTiltDeg: 3.0,
-      gazeFollow: 0.90,
+      gazeFollow: 0.9,
       backdropTheme: 'sandstone_alcove',
       look: {
         skinHex: '#7a4c34',
@@ -358,7 +364,7 @@ async function main(): Promise<void> {
       id: 'v2_henry',
       label: 'Young Lord Henry (19)',
       subtitle: 'Medieval Prince Waves · Royal Navy Brocade Doublet',
-      idWeights: buildIdentity(ax, 'male', 0.58, { jaw_width: -0.32, face_width: -0.26, lip_fullness: 0.30 }, 606),
+      idWeights: buildIdentity(ax, 'male', 0.58, { jaw_width: -0.32, face_width: -0.26, lip_fullness: 0.3 }, 606),
       expWeights: {
         browOuterUp_L: 0.22,
         browOuterUp_R: 0.14,
@@ -424,7 +430,7 @@ async function main(): Promise<void> {
 
   const avgDraw = stats.reduce((a, b) => a + b.drawMs, 0) / stats.length;
   const avgEval = stats.reduce((a, b) => a + b.evalMs, 0) / stats.length;
-  const maxHairTris = Math.max(...stats.map(s => s.hairTris));
+  const maxHairTris = Math.max(...stats.map((s) => s.hairTris));
   meta.textContent =
     `Portrait V2 CK3 · ${stage.backendName} (AgX + 3D Strand Groom Marschner + PBR Wardrobe) · Head ${stage.totalTris.toLocaleString()} + up to ${maxHairTris.toLocaleString()} strand/wardrobe tris · ` +
     `${((bytesGz + hairPack.bytesGz + wardrobePack.bytesGz) / 1048576).toFixed(2)} MB gz (${loadMs.toFixed(0)} ms) · Eval ${avgEval.toFixed(1)} ms · Draw ${avgDraw.toFixed(1)} ms`;
@@ -440,7 +446,7 @@ async function main(): Promise<void> {
   window.portraitsV2Done = true;
 }
 
-main().catch(err => {
+main().catch((err) => {
   window.portraitsV2Error = String(err?.stack ?? err);
   const meta = document.getElementById('meta');
   if (meta) meta.textContent = `ERROR: ${window.portraitsV2Error}`;

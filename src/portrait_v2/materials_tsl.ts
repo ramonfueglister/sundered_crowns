@@ -85,7 +85,7 @@ function loadTex(loader: TextureLoader, url: string, srgb: boolean): Promise<Tex
   return new Promise((resolve, reject) => {
     loader.load(
       url,
-      tex => {
+      (tex) => {
         tex.colorSpace = srgb ? SRGBColorSpace : '';
         tex.anisotropy = 8;
         resolve(tex);
@@ -217,12 +217,12 @@ export function createV2MaterialRig(
     const thickness = ormSample.b;
 
     // Physically grounded saturated subsurface skin darkening (darkening skin warms into rich terracotta/mahogany, NEVER grey mud!)
-    const warmOccTint = mix(vec3(1.58, 0.86, 0.64), vec3(1.46, 0.88, 0.70), uMelanin);
+    const warmOccTint = mix(vec3(1.58, 0.86, 0.64), vec3(1.46, 0.88, 0.7), uMelanin);
     const ssDarken = (base: typeof albSample.rgb, factor: typeof ao) =>
       mix(base.mul(base).mul(warmOccTint), base, factor);
 
     // On high-melanin skin, attenuate rosy lip/blush saturation difference cleanly so lips stay natural dark plum-brown
-    const neutralAlb = mix(albSample.rgb, vec3(dot(albSample.rgb, vec3(0.299, 0.587, 0.114))), uMelanin.mul(0.50));
+    const neutralAlb = mix(albSample.rgb, vec3(dot(albSample.rgb, vec3(0.299, 0.587, 0.114))), uMelanin.mul(0.5));
     let skinBase = ssDarken(neutralAlb.mul(uSkinTint), mix(float(1.0), ao, float(0.96)));
     let roughOut = roughBase.add(uAge.mul(0.065));
     // Localized glabella/brow-ridge expression mask in face UV space (concentrates uFrown strictly between & above brows!)
@@ -233,7 +233,11 @@ export function createV2MaterialRig(
       const det = texture(detailTex, uvNode);
       // 1) Living capillary warmth on cheeks, nose & ears (boosted slightly on weathered elders, scaled down on high melanin)
       const blushAmt = det.b.mul(uRosiness.add(uAge.mul(0.24))).mul(float(1.0).sub(uMelanin.mul(0.56)));
-      const blushMul = vec3(float(1.0).add(blushAmt.mul(0.23)), float(1.0).sub(blushAmt.mul(0.075)), float(1.0).sub(blushAmt.mul(0.115)));
+      const blushMul = vec3(
+        float(1.0).add(blushAmt.mul(0.23)),
+        float(1.0).sub(blushAmt.mul(0.075)),
+        float(1.0).sub(blushAmt.mul(0.115)),
+      );
       skinBase = skinBase.mul(blushMul);
 
       // 2) Organic medieval freckles, sun mottling & crisp elder lentigo sun spots
@@ -249,16 +253,16 @@ export function createV2MaterialRig(
 
       // 4) Crisp follicle stubble (seamless cheek-to-beard transition under feathered CK3 beards!)
       const stubAmt = clamp(det.r.mul(uStubble), float(0.0), float(0.94));
-      const stubCol = mix(skinBase.mul(vec3(0.50, 0.46, 0.44)), uBeardCol.mul(0.80), float(0.58));
+      const stubCol = mix(skinBase.mul(vec3(0.5, 0.46, 0.44)), uBeardCol.mul(0.8), float(0.58));
       skinBase = mix(skinBase, stubCol, stubAmt.mul(0.74));
       roughOut = roughOut.add(stubAmt.mul(0.18));
     }
 
     // Blend scalp follicle hairbed pigment strictly under hair roots & attenuate salmon SSS glow across parting
-    const scalpBed = mix(skinBase.mul(vec3(0.56, 0.51, 0.49)), uScalpCol.mul(0.60), float(0.58));
+    const scalpBed = mix(skinBase.mul(vec3(0.56, 0.51, 0.49)), uScalpCol.mul(0.6), float(0.58));
     skinBase = mix(skinBase, scalpBed, scalpDens);
     roughOut = roughOut.add(scalpDens.mul(0.22));
-    const warmOcc = ssDarken(skinBase, mix(float(1.0), skinHairOcc, float(0.90)));
+    const warmOcc = ssDarken(skinBase, mix(float(1.0), skinHairOcc, float(0.9)));
     const neutralOcc = skinBase.mul(mix(float(1.0), skinHairOcc, float(0.68)));
     skinBase = mix(warmOcc, neutralOcc, scalpDens);
 
@@ -304,17 +308,23 @@ export function createV2MaterialRig(
       .mul(skinHairOcc);
 
     const rimBack = pow(saturate(dot(nW.negate(), uRimDir).mul(0.55).add(0.45)), float(2.5));
-    const backSss = skinBase.mul(sssTint).mul(rimBack).mul(pow(thickness, float(1.4))).mul(0.28).mul(cavGate).mul(skinHairOcc);
+    const backSss = skinBase
+      .mul(sssTint)
+      .mul(rimBack)
+      .mul(pow(thickness, float(1.4)))
+      .mul(0.28)
+      .mul(cavGate)
+      .mul(skinHairOcc);
 
     m.emissiveNode = terminatorSss.add(backSss);
     return m;
   }
 
-  const face = buildSkin(tex.faceAlbedo, tex.faceNormal, tex.faceOrmSss, 0.80, tex.faceWrinkleNormal, tex.faceDetail);
+  const face = buildSkin(tex.faceAlbedo, tex.faceNormal, tex.faceOrmSss, 0.8, tex.faceWrinkleNormal, tex.faceDetail);
   const back = buildSkin(tex.backAlbedo, tex.backNormal, tex.backOrmSss, 0.42);
 
   // --- 2-Layer Physical Eye: Inner Recessed Iris Bowl (`iris_l`, `iris_r`) ---
-  const iris = new MeshStandardNodeMaterial({ roughness: 0.30, metalness: 0.0 });
+  const iris = new MeshStandardNodeMaterial({ roughness: 0.3, metalness: 0.0 });
   const irisUv = uv();
   const irisSample = texture(tex.eyeIris, irisUv);
   const stroma = irisSample.r;
@@ -336,8 +346,10 @@ export function createV2MaterialRig(
 
   // Concave opposite-side iris refraction caustic (glowing amber/emerald jewel crescent in lower opposite iris!)
   const causticDir = vec2(uKeyDir.x.negate(), uKeyDir.y.negate());
-  const causticDot = smoothstep(float(-0.08), float(0.80), dot(irisDir2d, causticDir));
-  const irisRingMask = smoothstep(float(0.11), float(0.16), irisRad).mul(float(1.0).sub(smoothstep(float(0.36), float(0.46), irisRad)));
+  const causticDot = smoothstep(float(-0.08), float(0.8), dot(irisDir2d, causticDir));
+  const irisRingMask = smoothstep(float(0.11), float(0.16), irisRad).mul(
+    float(1.0).sub(smoothstep(float(0.36), float(0.46), irisRad)),
+  );
   iris.emissiveNode = irisBaseCol.mul(causticDot).mul(irisRingMask).mul(irisLidShade).mul(1.02);
 
   // --- 2-Layer Physical Eye: Outer Clear Corneal Dome + Glossy Wet Sclera (`sclera_l`, `sclera_r`) ---
@@ -352,10 +364,14 @@ export function createV2MaterialRig(
   const sclUv = uv();
   const sclSample = texture(tex.eyeSclera, sclUv);
   // Upper-lid cast shadow + soft lower-waterline & corner AO so eyeballs sit deeply inside wet lids (never bright doll white!)
-  const sclUpperShade = smoothstep(float(0.47), float(0.80), sclUv.y).mul(0.60);
-  const sclLowerShade = smoothstep(float(0.30), float(0.06), sclUv.y).mul(0.28);
-  const sclCornerShade = smoothstep(float(0.32), float(0.50), abs(sclUv.x.sub(0.5))).mul(0.22);
-  const sclLidShade = clamp(float(1.0).sub(sclUpperShade).sub(sclLowerShade).sub(sclCornerShade), float(0.24), float(1.0));
+  const sclUpperShade = smoothstep(float(0.47), float(0.8), sclUv.y).mul(0.6);
+  const sclLowerShade = smoothstep(float(0.3), float(0.06), sclUv.y).mul(0.28);
+  const sclCornerShade = smoothstep(float(0.32), float(0.5), abs(sclUv.x.sub(0.5))).mul(0.22);
+  const sclLidShade = clamp(
+    float(1.0).sub(sclUpperShade).sub(sclLowerShade).sub(sclCornerShade),
+    float(0.24),
+    float(1.0),
+  );
   const sclTint = sclSample.rgb.mul(vec3(0.93, 0.89, 0.86)).mul(sclLidShade);
 
   // Authentic 4-pane medieval mullioned leaded-window corneal catchlight + cool north-sky secondary reflection!
@@ -370,7 +386,7 @@ export function createV2MaterialRig(
   const wy = dot(dEye, wUp);
   const paneBox = float(1.0)
     .sub(smoothstep(float(0.056), float(0.078), abs(wx)))
-    .mul(float(1.0).sub(smoothstep(float(0.070), float(0.094), abs(wy))))
+    .mul(float(1.0).sub(smoothstep(float(0.07), float(0.094), abs(wy))))
     .mul(smoothstep(float(0.94), float(0.985), dot(nEye, halfKey)));
   // Thin dark lead mullions dividing the reflection into 2x2 medieval window panes!
   const mullionV = smoothstep(float(0.004), float(0.013), abs(wx.sub(0.004)));
@@ -380,11 +396,15 @@ export function createV2MaterialRig(
   const glintKeyHalo = pow(max(dot(nEye, halfKey), float(0.0)), float(65.0)).mul(0.26);
   const glintFill = pow(max(dot(nEye, halfFill), float(0.0)), float(110.0)).mul(0.95);
   const fresnel = pow(float(1.0).sub(max(dot(nEye, vDir), float(0.0))), float(4.0)).mul(0.28);
-  const glintSpec = vec3(1.0, 0.96, 0.90)
+  const glintSpec = vec3(1.0, 0.96, 0.9)
     .mul(glintWindow.add(glintKeyHalo))
     .add(vec3(0.74, 0.86, 1.0).mul(glintFill.add(fresnel)));
 
-  const glintAlpha = clamp(paneBox.mul(0.92).add(glintKeyHalo.mul(0.8)).add(glintFill.mul(0.55)).add(fresnel.mul(0.42)), float(0.0), float(0.98));
+  const glintAlpha = clamp(
+    paneBox.mul(0.92).add(glintKeyHalo.mul(0.8)).add(glintFill.mul(0.55)).add(fresnel.mul(0.42)),
+    float(0.0),
+    float(0.98),
+  );
   sclera.colorNode = sclTint;
   sclera.emissiveNode = glintSpec;
   sclera.opacityNode = max(sclSample.a, glintAlpha);
@@ -409,7 +429,7 @@ export function createV2MaterialRig(
   });
   const occUv = uv();
   const upperShadow = smoothstep(float(0.32), float(0.92), occUv.y).mul(0.58);
-  const cornerShadow = smoothstep(float(0.30), float(0.50), length(occUv.sub(vec2(0.5, 0.5)))).mul(0.28);
+  const cornerShadow = smoothstep(float(0.3), float(0.5), length(occUv.sub(vec2(0.5, 0.5)))).mul(0.28);
   eyeOcc.colorNode = color('#1e100c');
   eyeOcc.opacityNode = clamp(upperShadow.add(cornerShadow), float(0.0), float(0.68));
 

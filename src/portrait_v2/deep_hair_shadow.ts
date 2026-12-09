@@ -56,11 +56,7 @@ const TARGET_CENTER = new Vector3(0, -0.035, 0.01);
 export interface DeepHairShadowRig {
   rtFront: RenderTarget;
   rtTau: RenderTarget;
-  sampleShadow: (
-    sigma: number,
-    softTexels: number,
-    minTrans: number,
-  ) => Node<'float'>;
+  sampleShadow: (sigma: number, softTexels: number, minTrans: number) => Node<'float'>;
   syncFrame: (
     headGroup: Group,
     headInner: Group,
@@ -139,10 +135,10 @@ export function createDeepHairShadowRig(keyDirWorld: Vector3): DeepHairShadowRig
   const sZFront = texture(rtFront.texture, clamp(sTauProj.uvNode, vec2(0.001), vec2(0.999))).r;
   const sDz = sTauProj.z01.sub(sZFront);
   const sSlabs = vec4(
-    float(1.0).sub(smoothstep(float(0.0030), float(0.0050), sDz)),
-    float(1.0).sub(smoothstep(float(0.0090), float(0.0130), sDz)),
-    float(1.0).sub(smoothstep(float(0.0220), float(0.0290), sDz)),
-    float(1.0).sub(smoothstep(float(0.0550), float(0.0680), sDz)),
+    float(1.0).sub(smoothstep(float(0.003), float(0.005), sDz)),
+    float(1.0).sub(smoothstep(float(0.009), float(0.013), sDz)),
+    float(1.0).sub(smoothstep(float(0.022), float(0.029), sDz)),
+    float(1.0).sub(smoothstep(float(0.055), float(0.068), sDz)),
   ).mul(2.4);
   solidTauMat.colorNode = sSlabs.xyz;
   solidTauMat.opacityNode = sSlabs.w;
@@ -186,10 +182,10 @@ export function createDeepHairShadowRig(keyDirWorld: Vector3): DeepHairShadowRig
   const stDz = stTauProj.z01.sub(stZFront);
   const stCyl = sqrt(max(float(0.05), float(1.0).sub(strandSideV.mul(strandSideV)))).mul(0.32);
   const stSlabs = vec4(
-    float(1.0).sub(smoothstep(float(0.0030), float(0.0050), stDz)),
-    float(1.0).sub(smoothstep(float(0.0090), float(0.0130), stDz)),
-    float(1.0).sub(smoothstep(float(0.0220), float(0.0290), stDz)),
-    float(1.0).sub(smoothstep(float(0.0550), float(0.0680), stDz)),
+    float(1.0).sub(smoothstep(float(0.003), float(0.005), stDz)),
+    float(1.0).sub(smoothstep(float(0.009), float(0.013), stDz)),
+    float(1.0).sub(smoothstep(float(0.022), float(0.029), stDz)),
+    float(1.0).sub(smoothstep(float(0.055), float(0.068), stDz)),
   ).mul(stCyl);
   strandTauMat.colorNode = stSlabs.xyz;
   strandTauMat.opacityNode = stSlabs.w;
@@ -274,12 +270,12 @@ export function createDeepHairShadowRig(keyDirWorld: Vector3): DeepHairShadowRig
       const dz = max(float(0.0), z01.sub(zF));
       // Piecewise-linear Yuksel & Keyser transmittance slab interpolation across `[0, 0.0052, 0.012, 0.028, 0.065]` with 1.3 mm crest bias
       const t01 = mix(float(0.0), slab.x, smoothstep(float(0.0016), float(0.0052), dz));
-      const t12 = mix(slab.x, slab.y, smoothstep(float(0.0052), float(0.0120), dz));
-      const t23 = mix(slab.y, slab.z, smoothstep(float(0.0120), float(0.0280), dz));
-      const t34 = mix(slab.z, slab.w, smoothstep(float(0.0280), float(0.0650), dz));
+      const t12 = mix(slab.x, slab.y, smoothstep(float(0.0052), float(0.012), dz));
+      const t23 = mix(slab.y, slab.z, smoothstep(float(0.012), float(0.028), dz));
+      const t34 = mix(slab.z, slab.w, smoothstep(float(0.028), float(0.065), dz));
       const d1 = smoothstep(float(0.0046), float(0.0058), dz);
-      const d2 = smoothstep(float(0.0110), float(0.0130), dz);
-      const d3 = smoothstep(float(0.0260), float(0.0300), dz);
+      const d2 = smoothstep(float(0.011), float(0.013), dz);
+      const d3 = smoothstep(float(0.026), float(0.03), dz);
       return mix(mix(t01, t12, d1), mix(t23, t34, d3), d2);
     };
     const tauAvg = tapTau(0, 0)
