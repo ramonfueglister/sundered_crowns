@@ -9,7 +9,7 @@
 #   style: region (control image) | stubble | short | full | phil | chin | trim (a full beard cut close, for 1350)
 #          | crop (a full beard cut close as one painted layer that stands off the skin, without cards)
 import sys, os
-sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[0])))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 try:
     from PIL import Image, ImageDraw
@@ -17,7 +17,8 @@ except ImportError:      # (a Blender without PIL, as the one on Ramon's Mac: th
     Image = ImageDraw = None
 from hairlib import Head, dirs, ang, unit, tangent, golden, wisps, write_cards, paint_cap, write_head_obj
 
-base, out, style, name = sys.argv[1:5]
+_argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+base, out, style, name = _argv[:4]
 rng = np.random.default_rng(23)
 HC = (0.0, 6.9, 0.35)          # the lower face's centre (base coordinates)
 UVC = (0.0, -0.55, 0.83)        # texture centre of the painted layer: front and down
@@ -65,7 +66,7 @@ def front_depth():
     return zf
 
 # --- the beard zone: a signed distance (units, positive inside) ---
-TOPS = {'stubble': 7.3, 'short': 7.35, 'full': 7.45, 'trim': 7.45, 'crop': 7.45, 'phil': 7.45, 'chin': 7.2}.get(style, 7.35)
+TOPS = {'stubble': 7.3, 'short': 7.45, 'full': 7.45, 'trim': 7.45, 'crop': 7.435, 'phil': 7.45, 'chin': 7.2}.get(style, 7.35)
 RAISE = {'full': 0.04, 'trim': 0.04, 'crop': 0.04, 'phil': 0.07}.get(style, 0.0)
 # the neckline: its height in front, how much higher it lies towards the neck, from which depth (z) and over which
 # (Apoleia's reaches 0.15 below the chin and so down the front of the throat; `crop` ends under the jaw, a little
@@ -86,9 +87,15 @@ LIPS = style == 'crop' or os.environ.get('LIPS') == '1'
 MOUTH = (0.39, 0.12, 0.12)
 
 def top_line(ax):
-    """The zone's upper edge: its height at a distance from the face's middle (under the nose, round the nose's wing,
-    up the cheek to the ear)."""
-    return np.interp(ax, [0, 0.3, 0.45, 0.55, 0.68, 0.78, 1.3], [6.86, 6.85, 6.80, 6.745 + RAISE, 6.93 + RAISE, TOPS, TOPS])
+    """The zone's upper edge: its height at a distance from the face's middle (curved naturally under the nostrils,
+    gently concave along the cheek, then sweeping smoothly up into the sideburn in front of the ear)."""
+    if style == 'crop':
+        return np.interp(
+            ax,
+            [0, 0.14, 0.28, 0.44, 0.56, 0.67, 0.77, 1.3],
+            [6.81, 6.82, 6.79, 6.77, 6.81 + RAISE, 6.98 + RAISE, TOPS, TOPS],
+        )
+    return np.interp(ax, [0, 0.3, 0.45, 0.56, 0.67, 0.76, 1.3], [6.86, 6.85, 6.80, 6.76 + RAISE, 7.00 + RAISE, TOPS, TOPS])
 
 def gfield(p):
     x, y, z = p[..., 0], p[..., 1], p[..., 2]
@@ -160,7 +167,7 @@ def cheek(p):
         D = golden(1500000, np.random.default_rng(184), 0.0)
         sk = H.at(D, np.zeros(len(D)))
         ax = np.abs(sk[:, 0])
-        on = (np.abs(top_line(ax) - sk[:, 1]) < 0.004) & (gfield(sk) > -0.008) & (ax > 0.52)
+        on = (np.abs(top_line(ax) - sk[:, 1]) < 0.004) & (gfield(sk) > -0.008) & (ax > 0.36)
         _cheek_line.append(np.stack([ax[on], sk[on, 1], sk[on, 2]], -1))
     E = _cheek_line[0]
     q = np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1).reshape(-1, 3)

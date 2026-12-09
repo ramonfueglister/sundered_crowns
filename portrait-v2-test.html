@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Portrait V2 SOTA Gate 1 (ICT-FaceKit + WebGPU/TSL + AgX)</title>
+  <style>
+    html, body { margin: 0; background: #14110f; color: #e8ded2; font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+    #meta { padding: 10px 16px; background: #1e1915; border-bottom: 1px solid #332a23; color: #d4c4b0; letter-spacing: 0.01em; }
+    #wall { display: grid; grid-template-columns: repeat(3, 360px); gap: 14px; padding: 14px; justify-content: start; }
+    .card { margin: 0; background: #1a1512; border: 1px solid #2e261f; border-radius: 6px; overflow: hidden; }
+    .card canvas { display: block; width: 360px; height: 450px; }
+    .card figcaption { padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; background: #1a1512; }
+    .card figcaption strong { color: #f4ebe0; font-size: 13px; }
+    .card figcaption span { color: #a89988; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div id="meta">Loading Portrait V2 Gate 1 (ICT-FaceKit MIT + WebGPU/TSL + AgX)…</div>
+  <div id="wall"></div>
+  <script type="module" src="/src/portrait_v2/test_v2.ts"></script>
+</body>
+</html>

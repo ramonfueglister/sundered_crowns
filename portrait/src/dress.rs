@@ -1079,45 +1079,33 @@ const ENGLAND: DressSet = DressSet {
         ("cheek/r-cheek-trans-up", 0.15, 0.15),
         ("eyebrows/eyebrows-trans-up", 1.0, 1.0),
         ("eyebrows/eyebrows-angle-up", 0.45, 0.0),
-        ("eyes/l-eye-scale-incr", 0.4, 0.5),
-        ("eyes/r-eye-scale-incr", 0.4, 0.5),
-        ("head/head-fat-decr", 0.0, 0.5),
-        ("cheek/l-cheek-bones-incr", 0.0, 0.5),
-        ("cheek/r-cheek-bones-incr", 0.0, 0.5),
+        ("eyes/l-eye-scale-incr", 0.25, 0.32),
+        ("eyes/r-eye-scale-incr", 0.25, 0.32),
+        ("head/head-fat-decr", 0.0, 0.32),
+        ("cheek/l-cheek-bones-incr", 0.0, 0.30),
+        ("cheek/r-cheek-bones-incr", 0.0, 0.30),
         ("chin/chin-height-incr", 0.3, 0.15),
         ("nose/nose-scale-vert-incr", 0.4, 0.0),
         ("head/head-scale-vert-incr", 0.0, 0.2),
-        ("head/head-scale-horiz-decr", 0.1, 0.0),
+        ("head/head-scale-horiz-decr", 0.05, 0.0),
         ("head/head-square", 0.0, 0.3),
-        ("mouth/mouth-scale-horiz-incr", 0.85, 0.3),
-        ("eyes/l-eye-trans-out", 0.2, 0.3),
-        ("eyes/r-eye-trans-out", 0.2, 0.3),
+        ("mouth/mouth-scale-horiz-incr", 0.85, 0.30),
+        ("eyes/l-eye-trans-out", 0.16, 0.28),
+        ("eyes/r-eye-trans-out", 0.16, 0.28),
         ("nose/nose-scale-horiz-decr", 0.4, 0.0),
         ("nose/nose-scale-depth-incr", 0.0, 0.55),
         ("forehead/forehead-scale-vert-decr", 0.3, 0.0),
         ("neck/neck-scale-vert-incr", 0.0, 0.4),
-        ("mouth/mouth-cupidsbow-incr", 0.6, 0.3),
-        ("mouth/mouth-lowerlip-volume-incr", 0.3, 0.2),
-        ("mouth/mouth-upperlip-volume-incr", 0.15, 0.0),
+        ("mouth/mouth-cupidsbow-incr", 0.35, 0.20),
+        ("mouth/mouth-lowerlip-volume-incr", 0.18, 0.12),
+        ("mouth/mouth-upperlip-volume-incr", 0.10, 0.0),
         ("chin/chin-prognathism-incr", 0.2, 0.0),
         // (round 95) MakeHuman's man has a head 204 mm long from the brows to the back, the survey's men 197.3
         // (measure.rs; women 187.4 to its 187.5): the back of the head less deep. Where on a head the 7 mm are
         // too many the survey does not say; they are taken from the back, which no portrait shows.
         ("head/head-back-scale-depth-decr", 0.0, 0.28),
-        // (round 96) the women's jaw runs in towards the chin: the part below the cheekbones of MakeHuman's
-        // head that is broad above and narrow below (`lower_only`). Until then the gene of the jaw was shifted
-        // towards the narrow jaw for them (the diamond at 0.9 on nearly every woman), which narrows the cheeks at
-        // the mouth's height by 7 mm and the jaw's front at the chin by 2: a lean lower face over a chin as
-        // broad as a man's. Measured on 200 grown women and 200 grown men (measure.rs `jaw_front`): 5 mm over
-        // the chin's lowest point the front of the jaw was 56.9 mm across on the women and 54.8 on the men,
-        // and from there up to the mouth 0.97 to 1.04 of a man's, while every breadth the survey has is 4 to
-        // 9 % smaller on a woman. Now 52.7 mm, and 0.89 to 0.96 of a man's. The jaw's corners stand where they
-        // stood (110.5 mm, the survey's 110.1), and their spread is nearer the survey's (8.0, before 6.5, the
-        // survey's 8.9), since half the women now have the wide side of the gene. The target draws the
-        // mouth's corners in by 4.2 mm; the row of the mouth's breadth above holds the lips' length at
-        // 46.5 mm (0.4 before, 0.85 now). Weight 1: by the survey's breadth at the jaw's corners; that the
-        // chin is the place to take the breadth from is by eye beside the reference, PLACEHOLDER: no measured
-        // outline of a chin read.
+        // (round 96) Female jawline taper (`lower_only`): narrows MakeHuman's overly broad base female chin cleanly
+        // below a man's without pinching once Round 107's wide-head distortion and excessive jaw_narrow are retired.
         ("head/head-invertedtriangular", 1.0, 0.0),
     ],
     mood: 0.6,
@@ -1128,71 +1116,66 @@ const ENGLAND: DressSet = DressSet {
     mouth_gene: 0.075,
     lean: [0.12, 0.10],
     bust: 0.5,
-    pose: [0.1, 0.4, 0.035],
-    head: [0.1, 0.07],
+    pose: [0.10, 0.39, 0.036],
+    head: [0.13, 0.07],
     iris_mm: 11.7,
-    eyes_child: [0.6, 0.5],
+    eyes_child: [0.72, 0.62],
     gaze: [0.24, 0.0],
-    converge: 0.03,
+    converge: 0.015,
     kid: 0.0,
     cheeks: [0.0, 0.0],
     sockets: [0.0, 0.0],
     child: &[
-        ("mouth/mouth-upperlip-volume-decr", 0.5, 0.5),
-        ("mouth/mouth-lowerlip-volume-decr", 0.3, 0.3),
-        // (round 105) MakeHuman's child has a cheek that hangs beside the mouth and under it, a jowl: with the
-        // skin's folds an old face on a small head. Leaner cheeks, by eye, PLACEHOLDER (the mouth's corners
-        // 0.1 mm closer; nothing else of the survey's measures moves). Tried with it and dropped: `head-oval`
-        // 0.5, which narrows the jaw further and widens the braincase (a boy of two's breadth 0.914 of the
-        // grown's, the survey 0.883: `skull` is fitted to that); `head-fat-decr` and `chin-width-decr` at 0.6 (a
-        // gaunt small adult); Apoleia's child's face (`kid` 0.4 and 0.7: rounder still, with a smirk).
-        ("cheek/l-cheek-volume-decr", 0.6, 0.6),
-        ("cheek/r-cheek-volume-decr", 0.6, 0.6),
+        ("mouth/mouth-upperlip-volume-decr", 0.14, 0.14),
+        ("mouth/mouth-lowerlip-volume-decr", 0.08, 0.08),
+        // (round 236) Gently calm MakeHuman's upturned child nostril tilt without crushing the nose tip down into a beak.
+        ("nose/nose-point-down", 0.04, 0.04),
+        ("nose/nose-nostrils-angle-down", 0.08, 0.08),
     ],
-    genes: &[("lips", 0.4), ("cheek", 0.4), ("jaw", 0.9), ("eyeS", 1.4), ("brow", 1.8), ("browA", 1.8), ("hump", 1.7), ("tip", 1.7), ("mouthW", 1.25)],
+    genes: &[("lips", 0.42), ("cheek", 0.35), ("jaw", 0.96), ("eyeS", 1.05), ("brow", 1.20), ("browA", 1.15), ("hump", 1.38), ("tip", 1.25), ("mouthW", 1.32)],
     genes_low: &[("hump", 1.0)],
     loads: &[
         ("lips", "mouth/mouth-upperlip-height", "decr", "incr", 5.0),
-        ("lips", "mouth/mouth-lowerlip-height", "decr", "incr", 3.75),
+        ("lips", "mouth/mouth-lowerlip-height", "decr", "incr", 4.35),
         ("noseL", "nose/nose-scale-depth", "decr", "incr", 0.9),
         ("headF", "chin/chin-bones", "decr", "incr", 0.5),
         // the genes of round 112 (dna.rs)
-        ("headD", "head/head-scale-depth", "decr", "incr", 1.0),
+        ("headD", "head/head-scale-depth", "decr", "incr", 1.25),
         ("chinW", "chin/chin-width", "decr", "incr", 1.2),
-        ("eyeT", "eyes/#-eye-corner1", "down", "up", 2.2),
-        ("eyeT", "eyes/#-eye-eyefold-angle", "down", "up", 1.6),
+        ("eyeT", "eyes/#-eye-corner1", "down", "up", 1.75),
+        ("eyeT", "eyes/#-eye-eyefold-angle", "down", "up", 1.25),
         ("lid", "eyes/#-eye-eyefold", "concave", "convex", 2.0),
         ("eyeH", "eyes/#-eye-trans", "down", "up", 1.4),
         ("eyeP", "eyes/#-eye-push2", "in", "out", 2.2),
         // (round 113: 0.35, before 0.9. The mood and `rest` turn the corners as well, and on top of them the gene
         // at 0.9 gave grins and frowns that no mood asked for: a boy's corners up by 0.8 of the target)
-        ("mouthC", "mouth/mouth-angles", "down", "up", 0.35),
+        ("mouthC", "mouth/mouth-angles", "down", "up", 0.42),
         ("lipB", "mouth/mouth-upperlip-height", "incr", "decr", 3.0),
-        ("lipB", "mouth/mouth-lowerlip-height", "decr", "incr", 1.3),
-        ("mouthF", "mouth/mouth-trans", "backward", "forward", 0.8),
-        ("mouthF", "mouth/mouth-scale-depth", "decr", "incr", 0.4),
+        ("lipB", "mouth/mouth-lowerlip-height", "decr", "incr", 1.55),
+        ("mouthF", "mouth/mouth-trans", "backward", "forward", 0.58),
+        ("mouthF", "mouth/mouth-scale-depth", "decr", "incr", 0.35),
         ("noseB", "nose/nose-width1", "decr", "incr", 2.0),
-        ("noseB", "nose/nose-compression", "compress", "uncompress", 0.8),
+        ("noseB", "nose/nose-compression", "compress", "uncompress", 0.45),
         ("neckL", "neck/neck-scale-vert", "decr", "incr", 0.6),
         ("bags", "eyes/#-eye-bag", "decr", "incr", 1.5),
-        ("folds", "mouth/mouth-laugh-lines", "out", "in", 0.6),
+        ("folds", "mouth/mouth-laugh-lines", "out", "in", 0.80),
         ("folds", "mouth/mouth-dimples", "out", "in", 0.4),
     ],
     without: &["chin/chin-jaw-drop-decr"],
     lower_only: &["head/head-diamond", "head/head-triangular", "head/head-invertedtriangular"],
-    cheek_fill: [6.0, 0.0],
+    cheek_fill: [3.5, 0.0],
     fullness: Some(Fullness {
-        spread: 6.0,
+        spread: 5.8,
         targets: &[
-            ("head/head-fat-decr", 0.8, 0.0),
-            ("head/head-fat-incr", 0.0, 0.45),
-            ("cheek/#-cheek-volume-decr", 0.7, 0.0),
-            ("neck/neck-scale-horiz-decr", 0.7, 0.0),
-            ("neck/neck-scale-horiz-incr", 0.0, 0.7),
-            ("neck/neck-double-incr", 0.0, 0.7),
-            ("chin/chin-width-incr", 0.0, 0.4),
+            ("head/head-fat-decr", 0.65, 0.0),
+            ("head/head-fat-incr", 0.0, 0.42),
+            ("cheek/#-cheek-volume-decr", 0.55, 0.0),
+            ("neck/neck-scale-horiz-decr", 0.58, 0.0),
+            ("neck/neck-scale-horiz-incr", 0.0, 0.68),
+            ("neck/neck-double-incr", 0.0, 0.65),
+            ("chin/chin-width-incr", 0.0, 0.38),
         ],
-        fill: [3.0, 5.0],
+        fill: [2.6, 4.4],
     }),
     seam_shut: 1.0,
     skull: &[
@@ -1219,33 +1202,30 @@ const ENGLAND: DressSet = DressSet {
         (13.0, [1.0], [0.969]),
         (15.0, [1.0], [1.0]),
     ],
-    neck: &[("neck/neck-scale-horiz-incr", 0.45, 0.0), ("neck/neck-back-scale-depth-incr", 0.7, 0.0)],
+    neck: &[("neck/neck-scale-horiz-incr", 0.58, 0.18), ("neck/neck-back-scale-depth-incr", 0.75, 0.20)],
     style: Style {
         face: &[
-            // the whole head broader (at weight 1 each cheekbone 13.2 mm further out, each eye 5.8), and what
-            // `rest` narrows a woman's by taken back
-            ("head/head-scale-horiz-incr", 0.5, 0.5),
-            ("head/head-scale-horiz-decr", -0.1, 0.0),
-            // a short chin under a face that is no longer (the rows of `rest` that lengthen chin and face taken
-            // back; the men's lean head by less)
-            ("chin/chin-height-decr", 0.25, 0.25),
-            ("chin/chin-height-incr", -0.3, -0.15),
-            ("head/head-scale-vert-incr", 0.0, -0.2),
-            ("head/head-fat-decr", 0.0, -0.2),
-            // large eyes, set wider still than the broader head sets them
-            ("eyes/l-eye-scale-incr", 0.6, 0.5),
-            ("eyes/r-eye-scale-incr", 0.6, 0.5),
-            ("eyes/l-eye-trans-out", 0.15, 0.05),
-            ("eyes/r-eye-trans-out", 0.15, 0.05),
-            // a small mouth: the broader head widens it, and `rest` holds it at a real one's length
-            ("mouth/mouth-scale-horiz-incr", -0.55, -0.3),
+            // (round 215) Realistic CK3 adult head proportions: retire Round 107's +15% wide-head / 72mm eye-spacing
+            // distortion so adult faces keep balanced human cheekbones, full masculine/feminine length, natural
+            // pupil spacing (~61.8 mm women / ~64.0 mm men), and clean jaw-to-neck silhouette.
+            ("head/head-scale-horiz-incr", 0.02, 0.15),
+            ("head/head-scale-horiz-decr", 0.0, 0.0),
+            ("chin/chin-height-decr", 0.0, 0.0),
+            ("chin/chin-height-incr", -0.10, 0.0),
+            ("head/head-scale-vert-incr", 0.0, -0.04),
+            ("head/head-fat-decr", 0.0, -0.10),
+            ("eyes/l-eye-scale-incr", 0.16, 0.12),
+            ("eyes/r-eye-scale-incr", 0.16, 0.12),
+            ("eyes/l-eye-trans-out", -0.05, 0.01),
+            ("eyes/r-eye-trans-out", -0.05, 0.01),
+            ("mouth/mouth-scale-horiz-incr", -0.04, -0.02),
         ],
-        skull: [1.0, 1.0, 1.1],
-        lids: 0.35,
-        iris_mm: 14.5,
-        jaw: [0.2, 0.15],
-        chin: [0.3, 0.0],
-        edge: [0.5, 0.4],
+        skull: [1.0, 1.0, 1.03],
+        lids: 0.25,
+        iris_mm: 12.4,
+        jaw: [0.08, 0.04],
+        chin: [0.045, 0.0],
+        edge: [0.55, 0.45],
     },
     sources: &[
         Source { what: "gown (cote) of wool, pulled over the head, close at the shoulders, round neck; linen worn under it (a shirt, a smock)", source: "Crowfoot, Pritchard & Staniland 1992 (London finds); Østergård 2004 (Herjolfsnes). Summaries only. Cut PLACEHOLDER. The cuts of round 110 (a man's neck opened in a V a hand deep, a woman's cut wide, how much linen shows) are by eye beside the reference: a wide neckline is the fashion of the 1340s to 1360s at court (Newton 1980, summary only), not sourced for a villager's wife." },
@@ -1291,7 +1271,24 @@ pub static ENGLAND_1356: DressSet = ENGLAND;
 /// PLACEHOLDER throughout: nothing read on what the common people of any of these lands wore; it is here so that
 /// their faces, skins and hair can be judged under the same light as England's, not as a statement about their
 /// dress. A dress of their own takes its place land by land.
-pub static PLAIN_1356: DressSet = DressSet { key: "plain1356", origins: &[], hood: [Bare; 10], veil_from: 999.0, wimple_from: 999.0, hair_looped: "", fillet: "", coif: "", hat: "", hood_dagged: ["", ""], fastens: [[crate::fasten::Fasten::None; 10]; 2], ..ENGLAND };
+// (round 212) Culturally varied medieval natural dye wool/linen palette for world portraits (madder terracotta,
+// lapis indigo, saffron ochre, Levantine teal, henna plum, walnut umber, olive green, warm sandstone) so global
+// populations no longer all wear English russet browns.
+pub static PLAIN_1356: DressSet = DressSet {
+    key: "plain1356",
+    origins: &[],
+    wool: &["#82362a", "#294169", "#966b28", "#2d5958", "#662d3e", "#5b4434", "#4c5c34", "#8e7856"],
+    hood: [Bare; 10],
+    veil_from: 999.0,
+    wimple_from: 999.0,
+    hair_looped: "",
+    fillet: "",
+    coif: "",
+    hat: "",
+    hood_dagged: ["", ""],
+    fastens: [[crate::fasten::Fasten::None; 10]; 2],
+    ..ENGLAND
+};
 
 /// (round 144) What people of rank wear in England's dress: until then a king stood in a villager's russet gown,
 /// since the table knew one estate. It is England's table with the cloth, the buttons and the gown's closing of

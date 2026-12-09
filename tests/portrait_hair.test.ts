@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PORTRAIT_TEST_WASM } from '../tools/portrait/build_portrait';
 import { loadPortraitBuilder } from '../tools/portrait/load';
-import { DoubleSide, FrontSide, ShaderLib } from 'three';
-import { LOCK_OPAQUE, drawOrder, surfaceKind, surfaceMaterials } from '../src/portrait/materials';
+import { DoubleSide, FrontSide, LessDepth, ShaderLib } from 'three';
+import { CARD_CORE_OPAQUE, LOCK_OPAQUE, drawOrder, surfaceKind, surfaceMaterials } from '../src/portrait/materials';
 import { APOLEIA } from '../src/portrait/profile';
 import { ENGLAND_1356 } from '../src/portrait/profile_1356';
 import type { PortraitPerson } from '../src/portrait/wire';
@@ -165,9 +165,20 @@ describe('portrait hair and beards', { timeout: 20_000 }, () => {
       short += Number(strands);
       const lock = locks[0]!;
       expect([surfaceKind(lock), lock.double, drawOrder(lock)], `person ${p.pid}`).toEqual(['rope', true, 0]);
-      const [m, ...more] = surfaceMaterials(lock, null, null, ENGLAND_1356);
+      const [core, fringe, ...more] = surfaceMaterials(lock, null, null, ENGLAND_1356);
       expect(more.length).toBe(0);
-      expect([m!.transparent, m!.depthWrite, m!.side, m!.alphaTest]).toEqual([false, true, DoubleSide, LOCK_OPAQUE]);
+      expect([core!.transparent, core!.depthWrite, core!.side, core!.alphaTest]).toEqual([
+        false,
+        true,
+        DoubleSide,
+        CARD_CORE_OPAQUE,
+      ]);
+      expect([fringe!.transparent, fringe!.depthWrite, fringe!.side, fringe!.depthFunc]).toEqual([
+        true,
+        false,
+        DoubleSide,
+        LessDepth,
+      ]);
       // the beard's locks are not the head's hair: an image of their own (coarser hairs that sway more, frayed
       // ends), and a surface of their own beside the head's bundles where the man has hair
       expect(lock.tex.includes('/hair1356_body.')).toBe(false);
@@ -377,14 +388,21 @@ describe('portrait hair and beards', { timeout: 20_000 }, () => {
     const locks = of('real/beard1356_locks.webp', true),
       plait = of('real/plait01_rope.webp', false);
     expect(surfaceKind(locks)).toBe('rope');
-    // the bundles of a head's hair (round 109) are drawn by the same rule: solid, from both sides
+    // Round 235: England 1356 head-hair bundles also use 2 shadowed passes (opaque core + soft alpha-blended fringe)
+    // so forehead fringes and wispy tips feather softly over skin and backdrop; Apoleia keeps single-pass cutout.
     const bundles = of('real/hair1356_body.webp', true);
     expect([surfaceKind(bundles), drawOrder(bundles)]).toEqual(['rope', 0]);
     expect(
       surfaceMaterials(bundles, null, null, ENGLAND_1356).map((m) => [m.transparent, m.side, m.alphaTest]),
-    ).toEqual([[false, DoubleSide, LOCK_OPAQUE]]);
+    ).toEqual([
+      [false, DoubleSide, CARD_CORE_OPAQUE],
+      [true, DoubleSide, 0.01],
+    ]);
+    expect(surfaceMaterials(bundles, null, null, APOLEIA).length).toBe(1);
     expect(drawOrder(locks)).toBe(0);
-    const [lock, ...more] = surfaceMaterials(locks, null, null, ENGLAND_1356);
+    // Round 234: England 1356 beard hair cards render in 2 shadowed passes (opaque core + soft alpha-blended fringe)
+    // so cheek transitions and lower beard wisps feather smoothly into skin and backdrop without binary cork aliasing.
+    const [lock, fringe, ...more] = surfaceMaterials(locks, null, null, ENGLAND_1356);
     expect(more.length).toBe(0);
     expect([lock!.transparent, lock!.depthWrite, lock!.colorWrite, lock!.side]).toEqual([
       false,
@@ -392,24 +410,35 @@ describe('portrait hair and beards', { timeout: 20_000 }, () => {
       true,
       DoubleSide,
     ]);
-    expect(lock!.alphaTest).toBe(LOCK_OPAQUE);
-    // cut out, not blended: a part-covered pixel would be written part-clear into the picture, which stands
-    // on whatever the page shows behind it
+    expect(lock!.alphaTest).toBe(CARD_CORE_OPAQUE);
+    expect([fringe!.transparent, fringe!.depthWrite, fringe!.colorWrite, fringe!.side, fringe!.depthFunc]).toEqual([
+      true,
+      false,
+      true,
+      DoubleSide,
+      LessDepth,
+    ]);
+    // Apoleia keeps legacy single-pass cutout behaviour untouched
+    expect(surfaceMaterials(locks, null, null, APOLEIA).length).toBe(1);
     expect(lock!.alphaToCoverage).toBe(false);
     expect(LOCK_OPAQUE).toBeGreaterThan(0.25);
     expect(LOCK_OPAQUE).toBeLessThan(0.75);
+    expect(CARD_CORE_OPAQUE).toBeGreaterThan(0.6);
+    expect(CARD_CORE_OPAQUE).toBeLessThan(0.95);
     // a plait's strands are cut out by the same rule (their image covers everywhere) and stay one-sided
     const strand = surfaceMaterials(plait, null, null, ENGLAND_1356)[0]!;
     expect([strand.alphaTest, strand.side]).toEqual([LOCK_OPAQUE, FrontSide]);
-    // the same hair as the cards were: roughness, glint, and the sheen from each light as it arrives
+    // the same hair as the cards were: roughness, glint, and the sheen from each light as it arrives (both passes!)
     expect([lock!.roughness, lock!.anisotropy]).toEqual([ENGLAND_1356.cards.rough, ENGLAND_1356.cards.anisotropy]);
-    const shader = {
-      uniforms: {},
-      vertexShader: ShaderLib.physical.vertexShader,
-      fragmentShader: ShaderLib.physical.fragmentShader,
-    };
-    lock!.onBeforeCompile(shader as never, null as never);
-    expect(shader.fragmentShader).toContain('directLight.color * hairLit * hairStrand');
-    expect(shader.fragmentShader).not.toContain('directionalLights[ i ].color * hairLit');
+    for (const mat of [lock!, fringe!]) {
+      const shader = {
+        uniforms: {},
+        vertexShader: ShaderLib.physical.vertexShader,
+        fragmentShader: ShaderLib.physical.fragmentShader,
+      };
+      mat.onBeforeCompile(shader as never, null as never);
+      expect(shader.fragmentShader).toContain('directLight.color * hairLit * hairStrand');
+      expect(shader.fragmentShader).not.toContain('directionalLights[ i ].color * hairLit');
+    }
   });
 });

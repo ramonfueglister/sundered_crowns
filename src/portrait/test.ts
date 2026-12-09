@@ -20,6 +20,7 @@ import people from '../../tests/portrait/people.json';
 import england from '../../tests/portrait/sample_england.json';
 import world from '../../tests/portrait/sample_world.json';
 import { loadPortraitAssets } from './assets';
+import { FACE_MARKS, formatGauntletReport } from './measure';
 import { profileOf } from './profile';
 import { PortraitStage } from './stage';
 import { surfaceKind } from './materials';
@@ -54,8 +55,12 @@ async function main(): Promise<void> {
   const genes = (q.get('gene') ?? '').split(',').filter(Boolean).map(t => t.split(':').map(Number));
   const only = (q.get('only') ?? '').split(',').filter(Boolean).map(Number);
   const pids = new Map((q.get('pid') ?? '').split(',').filter(Boolean).map(t => t.split(':').map(Number) as [number, number]));
-  const at = (q.get('at') ?? '').split(',').filter(Boolean).map(t => t.split(':').map(Number));
-  for (const given of (q.get('sample') === 'england' ? england : q.get('sample') === 'world' ? world : people) as PortraitPerson[]) {
+  const measure = q.has('measure');
+  const at = measure
+    ? FACE_MARKS.map(([, u, v]) => [u, v])
+    : (q.get('at') ?? '').split(',').filter(Boolean).map(t => t.split(':').map(Number));
+  const list = (q.get('sample') === 'england' ? england : q.get('sample') === 'world' ? world : people) as PortraitPerson[];
+  for (const given of list) {
     if (only.length && !only.includes(given.pid)) continue;
     const person: PortraitPerson = {
       ...given,
@@ -99,6 +104,13 @@ async function main(): Promise<void> {
     if (portrait.surfaces.some(s => s.tex.includes('/beard') && !s.tex.includes('/beard_stubble'))) picture.dataset.beard = '1';
     wall.append(picture);
     console.log(picture.title);
+  }
+  if (measure) {
+    const pre = document.createElement('pre');
+    pre.id = 'gauntlet-report';
+    pre.style.cssText = 'color:#eee;padding:12px;font:12px monospace;white-space:pre;';
+    pre.textContent = formatGauntletReport(list, wall);
+    document.body.prepend(pre);
   }
   window.portraitsDone = true;
 }

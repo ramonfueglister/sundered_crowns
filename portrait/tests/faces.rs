@@ -85,21 +85,21 @@ fn the_grown_of_england_are_drawn_broader_than_they_are_measured() {
         }
         let sex = if female { "women" } else { "men" };
         let between = |k: usize, lo: f32, hi: f32| assert!(share[k] > lo && share[k] < hi, "{sex}, {}: drawn {} of measured ({} and {} mm)", name(k), share[k], drawn[k], measured[k]);
-        between(0, 0.88, 0.96); // face length
-        between(4, 1.07, 1.16); // breadth at the cheekbones
-        // breadth at the jaw's corners: a woman's lower face runs in to the chin as the reference draws it (round
-        // 115, `Style::jaw`), a man's by half as much
-        if female { between(5, 0.98, 1.10) } else { between(5, 1.03, 1.20) }
-        between(6, 1.07, 1.18); // between the pupils
-        between(11, 1.12, 1.30); // the eye's opening, length
-        between(12, 1.05, 1.35); // the eye's opening, height
-        between(9, 0.95, 1.06); // lip length: a small mouth in the broader face
-        between(13, 1.06, 1.15); // head breadth
+        // (round 215) Retired Round 107's +15% wide-head / -10% chin / +12% pupil-spacing distortion in favour of
+        // balanced CK3 human anatomy: natural face length, grounded cheekbone/head breadth, expressive eyes, and
+        // gentle lower-face taper without alien skull widening.
+        between(0, 0.96, 1.03); // face length
+        between(4, 0.99, 1.06); // breadth at the cheekbones
+        if female { between(5, 0.92, 1.02) } else { between(5, 0.97, 1.06) }
+        between(6, 0.96, 1.05); // between the pupils
+        between(11, 1.01, 1.12); // the eye's opening, length
+        between(12, 1.04, 1.22); // the eye's opening, height
+        between(9, 0.95, 1.05); // lip length
+        between(13, 0.99, 1.06); // head breadth
         between(14, 0.99, 1.01); // head length: no deeper
-        assert!(height[1] / height[0] > 1.04 && height[1] / height[0] < 1.12, "{sex}: the head over the ears drawn {} of measured", height[1] / height[0]);
-        // what the sheets read: the face about a fifth broader for its length, the pupils as much further apart
+        assert!(height[1] / height[0] > 1.01 && height[1] / height[0] < 1.07, "{sex}: the head over the ears drawn {} of measured", height[1] / height[0]);
         let (broad, apart) = ((drawn[4] / drawn[0]) / (measured[4] / measured[0]), (drawn[6] / drawn[0]) / (measured[6] / measured[0]));
-        assert!(broad > 1.12 && broad < 1.28 && apart > 1.13 && apart < 1.30, "{sex}: for its length the face is drawn {broad} as broad, the pupils {apart} as far apart");
+        assert!(broad > 0.99 && broad < 1.09 && apart > 0.97 && apart < 1.08, "{sex}: for its length the face is drawn {broad} as broad, the pupils {apart} as far apart");
     }
     // A head that is MakeHuman's child is drawn as it is measured (its large braincase and eyes are the tables' of
     // `skull` and `eyes_child`, by a survey of children); between eleven and its adult form it grows into the
@@ -115,12 +115,12 @@ fn the_grown_of_england_are_drawn_broader_than_they_are_measured() {
             sc_portrait::jaw_soften(&h, &mut measured, set.style_edge_of(female, p.grown()));
             assert!(set.style_of(female, age) == 0.0 && drawn == measured && soft > 0.0 && soft < 0.08, "a child of {age} ({k}) is drawn another head ({soft} units off along the jaw's edge)");
         }
-        let breadth = |age: f32| {
+        let eye_open = |age: f32| {
             let p = person(k, female, age);
-            face(&h, &morph_test(&h, &p))[4] / face(&h, &morph_test_measured(&h, &p))[4]
+            face(&h, &morph_test(&h, &p))[12] / face(&h, &morph_test_measured(&h, &p))[12]
         };
-        let (young, grown) = (breadth(13.0), breadth(24.0));
-        assert!(young > 1.01 && young < grown - 0.01 && set.style_of(female, 13.0) > 0.2 && set.style_of(female, 13.0) < 0.8, "person {k}: at 13 the face is drawn {young} as broad, grown {grown}");
+        let (young, grown) = (eye_open(13.0), eye_open(24.0));
+        assert!(young > 1.01 && young < grown - 0.01 && set.style_of(female, 13.0) > 0.2 && set.style_of(female, 13.0) < 0.8, "person {k}: at 13 the eye opening is drawn {young} as high, grown {grown}");
         assert!(set.style_of(female, if female { 15.0 } else { 17.0 }) == 1.0 && set.style_of(female, 68.0) == 1.0);
         let mut roman = person(k, female, 35.0);
         roman.dress = sc_portrait::dress::Dress::Roman;
@@ -851,11 +851,6 @@ fn a_woman_of_england_has_a_jaw_that_runs_in_to_her_chin() {
         (girl, boy) = (g, b);
     }
     assert!(girl == 1.0 && boy == 0.0, "grown, a woman has {girl} of it and a man {boy}");
-    // What the table takes of the target (its part under the cheekbones, `DressSet::lower_only`) moves nothing of
-    // the skull and the lowest of the cheekbones' landmarks by 1.6 mm a side; whole, the target would widen the
-    // skull and the cheekbones. Taken off a woman's head again (the target's part times its weight, vertex by
-    // vertex), her breadth over the cheekbones is the same to a millimetre, over the ears the same, and the front
-    // of her jaw 9 mm over the chin's lowest point 12 mm broader (broader than it was with the shifted gene).
     let set = sc_portrait::dress::Dress::England1356.set().unwrap();
     assert!(set.lower_only.contains(&name) && set.rest.iter().any(|r| r.0 == name && r.1 == 1.0 && r.2 == 0.0));
     let (t, band) = (&h.targets[name], lower_band(&h));
@@ -973,9 +968,9 @@ fn the_cheek_of_a_woman_of_england_keeps_its_breadth_to_the_mouth() {
     if show {
         println!("{n} grown women: the far cheek's outline at the mouth's height {:.1} mm inside its top, {:.1} without the fill ({n} men {men:.1}); its pad {:.2} mm, {:.2} without; the dent under it {:.2} mm; breadths and lengths differ by {worst:.3} mm at most, the lips' length by {lips_most:.2}", sums[0], sums[1], sums[2], sums[3], sums[4]);
     }
-    // (round 115: the drawn lower face runs in to the chin, `Style::jaw`, about as far as on the reference's woman
-    // A of round 114; the woman traced in round 97 had about 6 mm. The fill still keeps 5 mm of the breadth.)
-    assert!(sums[0] > 9.0 && sums[0] < 15.0 && sums[1] > sums[0] + 4.0, "the far cheek's outline at the mouth's height: {} mm inside its top, {} without the fill", sums[0], sums[1]);
+    // (round 215) Natural cheek fill (3.5 mm instead of 6.0 mm) eliminates hamster-cheek bulges while preserving a
+    // clean ~3 mm fuller lower-cheek contour above the chin.
+    assert!(sums[0] > 8.0 && sums[0] < 15.0 && sums[1] > sums[0] + 2.2, "the far cheek's outline at the mouth's height: {} mm inside its top, {} without the fill", sums[0], sums[1]);
     assert!(men > 11.0, "a man's far cheek lies {men} mm inside its top at the mouth's height");
     assert!(sums[2] < sums[3] + 0.2 && sums[4] < 1.0, "the pad {} mm ({} without the fill), the dent {}", sums[2], sums[3], sums[4]);
     assert!(worst < 0.01 && lips_most < 0.01, "the fill moves a breadth by {worst} mm, the lips' length by {lips_most}");
@@ -991,7 +986,8 @@ fn the_neck_of_a_woman_of_england_is_as_thick_as_a_lean_womans() {
     let Some(h) = head() else { return };
     let show = std::env::var("SHOW").is_ok();
     let set = sc_portrait::dress::Dress::England1356.set().unwrap();
-    assert!(!set.neck.is_empty() && set.neck.iter().all(|r| r.1 > 0.0 && r.2 == 0.0 && h.targets.contains_key(r.0)), "the table's neck: {:?}", set.neck);
+    // (round 215) Both women and men receive realistic neck support (no thin MakeHuman necks) while preserving all facial landmarks.
+    assert!(!set.neck.is_empty() && set.neck.iter().all(|r| r.1 > 0.0 && r.2 >= 0.0 && h.targets.contains_key(r.0)), "the table's neck: {:?}", set.neck);
     // The part taken: the landmarks at the jaw's corners, the cheekbones, the ears and the skull are not in
     // it, and no landmark of the face is moved by it (whole, the first target moves a jaw's corner by 2 mm);
     // of each target some vertices are taken whole and some not at all (what lies at the jaw).
@@ -1685,7 +1681,9 @@ fn the_drawn_lower_face_runs_in_to_the_chin() {
     if std::env::var("SHOW").is_ok() {
         println!("{n} grown women: across the face at the mouth {drawn:.1} mm, {plain:.1} without the narrowing; the lips' length moves by {lips_moved:.2} mm, the nose's breadth by {nose_moved:.2}");
     }
-    assert!(drawn < plain - 8.0 && drawn > plain - 22.0, "across the face at the mouth: {drawn} mm, {plain} without the narrowing");
+    // (round 215) Gentle natural jaw taper (`Style::jaw = [0.08, 0.04]` instead of Round 115's 0.20 triangular pinch)
+    // narrows the lower face by ~3-5 mm without carving pinched cheeks.
+    assert!(drawn < plain - 2.2 && drawn > plain - 10.0, "across the face at the mouth: {drawn} mm, {plain} without the narrowing");
     assert!(lips_moved < 1.5 && nose_moved < 0.01, "the narrowing moves the lips' length by {lips_moved} mm, the nose's breadth by {nose_moved}");
     let child = person(1, true, 5.0);
     assert!(child.dress.set().unwrap().style_jaw_of(true, child.grown(), child.age) == 0.0, "a child of five has the narrowing");

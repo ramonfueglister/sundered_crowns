@@ -10119,6 +10119,196 @@ hair to the jaw and a small girl, from the front and three quarters: before abov
 (the image's lowest 125 rows, round 184's left and this round's right, on grey), `runde185_dorf.png` and
 `runde185_hof.png` (all 36, village and court, after; round 184's sheets are the before).
 
+### Rounds 186 to 192 — Great-Hall IBL, Eyes & Brows, Silky Hair & Feathered Beards, CC0 Photoscanned Textiles & Royal Ermine
+
+Built directly on top of round 185 (`580de967`) against official Crusader Kings III portrait references while holding
+every landmark line of the CIELAB gauntlet (`tools/portrait/gauntlet.mjs --strict`, 22 of 22 pass) via a live WebGL2
+in-browser measurement harness (`src/portrait/measure.ts`, `?measure=1` in `src/portrait/test.ts`):
+
+- **Round 186 (Great-Hall PMREM IBL & warm medieval backdrop):** Added a procedural candlelit great-hall PMREM
+  environment map (`src/portrait/envmap.ts`) aligned to `ENGLAND_1356.lights.key`, assigned selectively via
+  `material.envMap` (never `scene.environment`, which in three.js r187 ignores `envMapIntensity = 0` and lifts skin by
+  `+11.8 L`) to metals (`metal > 0.1`, `envMapIntensity: 1.7`, `clearcoat: 0.25`), cabochon stones/pearls
+  (`rough <= 0.35`, `envMapIntensity: 1.85`, `clearcoat: 1.0`), brocade/silk, velvet, and fur. Added fabric `sheen` per
+  cloth family and shifted `ENGLAND_1356.finish.backdrop` from cold grey (`#4a4e50 -> #15181b`) to warm medieval umber
+  (`#58493b -> #171310`, `vignette: 0.28`).
+- **Round 187 (2048px fibrous irises, corneal catchlight, hair-stroked brows & soft upper lashes):** Upgraded
+  `tools/portrait/pipeline/eye_tex.py` (`public/portrait/real/eyeball.webp`, `2048x2048`: radial stroma trabeculae,
+  collarette, Fuchs crypts, contraction furrows, soft limbal ring, scleral micro-vessels) and added dedicated single-key
+  window catchlights + wet corneal `clearcoat: 0.85` inside `eyeLook` (`src/portrait/look_shaders.ts`) while keeping
+  `eye.rough = 0.22`. Authored `tools/portrait/pipeline/brow_tex.py` (`eyebrow1356.webp`, `1024x1024`, 520 curved hairs
+  aligned to MakeHuman's spline) and softened `Eyelashes1356.webp` (`sigma=1.6, gain=2.1, lower=0.06`).
+- **Round 188 (3-scale dermal relief, moist lip/nose micro-roughness & lean youth cheeks):** Added 3-scale dermal relief,
+  subtle lip crease modulation, and UV-island micro-roughness on lips (`* 0.72`) and nose bridge (`* 0.86`) in
+  `src/portrait/materials.ts` (`skinLook`). Softened `ENGLAND.child` `cheek-volume-decr` (`0.6 -> 0.25` in
+  `portrait/src/dress.rs`) to avoid double-dipping with `fullness`.
+- **Round 189 (Silky strand hair, feathered organic beards & Marschner beard sheen):** Upgraded
+  `tools/portrait/pipeline/bundle_tex.py` (`hair1356_body.webp`, `plait01_rope.webp`: 2,400 silky overlapping strands,
+  subtle sub-strand valleys instead of 3 dark vertical grooves, staggered fine tips) and `lock_tex.py`
+  (`beard1356_locks.webp`: 1,100 wavy fibers with smooth tip taper). Authored `tools/portrait/pipeline/beard_cap_refine.py`
+  for `beard_crop_cap`, `beard_short1356_cap`, `beard_stubble1356_cap` + `_n.webp`, and added directional Marschner
+  specular sheen to beard caps inside `capLook` (`src/portrait/look_shaders.ts`). Removed `envMap` from `'eyeball'` and
+  tightened `glintHalo` (`0.16 -> 0.05`) to hold `eye against cheek` within `0.1–1.5 L` of CK3.
+- **Rounds 190–192 (CC0 1.0 Poly Haven 2K textiles, Italian pomegranate gold brocade, 1024px winter stoat fur & global
+  coily hair sheen):** Authored `tools/portrait/pipeline/cloth_pbr_pack.py` packing verified CC0 1.0 Poly Haven 2K fabric
+  scans (`poly_wool_herringbone`, `rough_linen`, `velour_velvet`; documented in `public/portrait/LICENSE.md`) and
+  14th-century pomegranate-and-ogee Italian gold-thread lampas brocade into all England 1356 cloth diffuse & normal maps
+  (Apoleia Roman cloths unchanged), then tuned mottle, silk roughness (`0.56`), and weave relief across village wool,
+  slub linen, bleached court linen, samite silk, and crimson velvet. Upgraded `tools/portrait/pipeline/fur_tex.py`
+  (`cloth_mantle_fur.webp` & `cloth_fur_white.webp`, both `1024x1024`, feathery stoat fur with individually hair-stroked
+  black ermine tails inside `portrait/tests/mantle.rs`'s `TAILS` boxes). Broadened organic cheek-stubble feathering in
+  `beard_cap_refine.py` (`mean_rgb` preserved at `0.542/0.550`) and added velvety spiral `sheen: 0.68` on `'fleece'`
+  coily hair while preserving `roughness = 1`. Split `src/portrait/look_shaders.ts` out of `src/portrait/materials.ts` to
+  keep every source file under the 500-line budget.
+
+Measured (Round 192, live macOS Metal WebGL2 `?sample=england&size=448x560&measure=1`, `tools/portrait/gauntlet.mjs --strict`):
+- **CIELAB Gauntlet:** **22 of 22 pass** (`lit cheek L 58.4`, `a* 17.2`, `b* 25.8`, `chroma 31.0`, `hue 56.3°`;
+  `woman: eye against cheek -38.7` vs `-40.2`, `emperor: eye against cheek -40.5` vs `-40.6`,
+  `man: lit cheek chroma 30.3` vs `30.5`, `woman: cheek redder than forehead 2.4` vs `2.5`).
+- **Brow profile:** women `brow broad = 0.053`, men `0.044` (CK3 `0.045`).
+- **Tests & Gates:** `cargo test --release` 100% pass (all unit + integration suites including `mantle.rs`, `variety.rs`,
+  `faces.rs`, `world.rs`); Vitest 59/59 pass (`tests/portrait*.test.ts` + `tests/people-genes.test.ts`, Apoleia golden
+  parity intact); `npm run typecheck`, `npm run lint` (`biome ci . && tsx tools/check/budgets.ts`), `npm run build`, and
+  `ruff check` on all edited/added Python pipeline scripts all pass with zero new warnings.
+
+### Rounds 193 to 197 — 2048px Anatomical Skin & Pre-Integrated SSS, Real Depth Contact AO (HBAO), Sculpted Beard Locks & 24K Gold Orfrey Trims
+
+Five structural rendering upgrades built on top of round 192 while preserving Apoleia Roman golden parity and every
+Rust anthropometric/clothing/court test:
+
+- **Round 193 (2048px anatomical face skin, pore/crease normals, Curvature Pre-Integrated Hemoglobin SSS & dual-lobe
+  skin specular):** Authored `tools/portrait/pipeline/skin_hd.py`, projecting exact 3D MakeHuman base head coordinates
+  from `public/portrait/head.bin.zst` + `real/uvs.txt.zst` + `skin_lip.txt` into a `2048x2048` atlas to upgrade all six
+  England 1356 `_flat.webp` skin albedos (`512x512 -> 2048x2048`, preserving exact per-channel face mean for CIELAB
+  calibration; Apoleia non-flat skins untouched) and all `_n.webp` / `_w<E>_n.webp` normal maps to `2048x2048` with
+  zone-varying sebaceous pores, supratarsal upper-lid creases, alar nostril grooves, philtrum ridges, lip vermilion
+  micro-lines, capillary/freckle variation, and whiteout-blended age wrinkles. Upgraded `skinLook` in
+  `src/portrait/materials.ts` with curvature-aware hemoglobin terminator scatter (`skTerm`) and tight sebum micro-specular
+  (`pow(NdotH, 115)`) driven by `skinGloss * skinOil * skinZoneOil`.
+- **Round 194 (2-scale Depth-Buffer Contact AO / HBAO):** Switched `stage.ts`'s `2x` supersampled offscreen render target
+  to `samples: 0` with an attached `DepthTexture(w, h, UnsignedIntType)` passed into `Finish.draw`
+  (`src/portrait/finish.ts`), performing a 4-tap `2x2` box downsample plus 2-scale Golden-Angle Interleaved-Gradient
+  Contact AO (tight 10-tap `2–12 px` crevice occlusion under crowns, hoods, veils, wimples, buttons, and facial folds +
+  broad 8-tap `10–32 px` sculptural cavity pass + min-delta geometric normal reconstruction + warm chromatic flesh/cloth
+  AO tint before Uchimura tone-mapping).
+- **Round 195 (Sculpted 3D beard lock clusters & velvety dark-hair/beard Marschner sheen):** Upgraded
+  `tools/portrait/pipeline/lock_tex.py` (`beard1356_locks.webp` + `_n.webp`) to 8 sculpted cylindrical whisker tuft
+  clusters with deep inter-clump shadow troughs and cylindrical clump normal relief (`mean=0.719, sd=0.119`), and added
+  broad Marschner secondary fiber sheen (`pow(..., 24)`) plus grazing Fresnel rim lift (`hairFres`) in `hairLook`
+  (`src/portrait/look_shaders.ts`).
+- **Round 196 (Conformal 14th-century embroidered 24K gold orfrey neckline trims):** Authored
+  `tools/portrait/pipeline/orfrey_tex.py` (`public/portrait/real/cloth_orfrey_figured.webp` & `_n.webp`, `1024x256`
+  Gothic diamond-and-quatrefoil tablet-woven metallic-gold embroidery) and `portrait/src/orfrey.rs` (wired in
+  `portrait/src/build.rs` exclusively for Court and Royal gowns where `!d.gown_image.is_empty()`). Uses welded hem-seam
+  chain detection (`|uv.v| <= 0.05`), conformal ray-projection onto the gown surface, and `layers::meets` occlusion
+  culling against mantles, hoods, veils, and wimples; matched to `figuredLook` metallic-gold shading + PMREM IBL in
+  `src/portrait/materials.ts` via `_orfrey`.
+- **Round 197 (Composed CK3 upper-lid gaze):** Deepened `ENGLAND_1356.eye.lid.dark` (`0.40 -> 0.34`) in
+  `src/portrait/profile_1356.ts` for stronger upper-eyelid shadow grounding.
+
+Verified after Round 197:
+- `npm run portrait:build` passes cleanly (`sc_portrait.wasm` and `manifest.json` updated).
+- `cargo test --release` in `portrait/`: **100% pass** (30 unit tests + all 20 integration test binaries including
+  `court.rs`, `clothes.rs`, `bust.rs`, `faces.rs`, `facing.rs`, `locks.rs`, `mantle.rs`, `neck.rs`, `pose.rs`,
+  `variety.rs`, `veil.rs`, and `world.rs`).
+- Vitest (`tests/portrait*.test.ts` + `tests/people-genes.test.ts`): **59/59 pass** (Apoleia golden parity intact).
+- `npm run typecheck`, `npm run lint` (`biome ci . && tsx tools/check/budgets.ts`), `npm run build`, and `ruff check`
+  on all 9 edited/created Python pipeline scripts: **all pass with zero new warnings**.
+- Visual inspection verified on live macOS Metal WebGL2 for Royal (`?sample=england&stand=4`) and Court
+  (`?sample=england&stand=2`) with zero console errors; live Round 197 `?measure=1` CIELAB run was paused at user
+  request (Round 192 passed 22/22 strict).
+
+### Rounds 198 to 208 — Bug-Fix & Audit Pass (Orfrey Watertightness & AABB Speedup, Shadow-Aware Skin SSS, 1-Tap Contact AO, Mesh Clipping, Beards/Fur/Linen & Live 22/22 Strict CIELAB)
+
+Fixed every visual, technical, performance, and verification defect audited after Round 197:
+
+- **Orfrey geometry, culling, AABB speedup & 24K gold contrast (`portrait/src/orfrey.rs`, `portrait/src/build.rs`,
+  `tools/portrait/pipeline/orfrey_tex.py`, `src/portrait/materials.ts`, `src/portrait/look_shaders.ts`):** Added
+  global + per-triangle AABB pre-filtering (cutting `court.rs` runtime ~2×), watertight Möller-Trumbore triangle hits
+  (`meets_wt`), smooth cloth-anchored frames across button plackets (`LIFT_RIM=0.036`, `LIFT_BODY=0.030`), self-fold
+  culling at V-neck tips and shoulder curves, minimum contiguous visible run length (`MIN_RUN=5`), full hood/wimple
+  exclusion (eliminating orphan fragments under hoods), deep velvet piping ground so 24K gold embroidery pops even on
+  gold brocade, and distinct `customProgramCacheKey` per `figuredLook` config.
+- **Shadow-aware skin SSS & exact 3D-baked sebum mask (`src/portrait/materials.ts`, `tools/portrait/pipeline/skin_hd.py`):**
+  Fixed key-disc shadow tracking inside `hidden()` (`skinKeySeenSum / skinKeyCount`) so `skTerm` (hemoglobin
+  terminator SSS) and `skTight` (sebum micro-specular) no longer glow inside hood, veil, crown, or nose shadows.
+  Replaced hardcoded UV ellipses with an exact 3D-rasterized anatomical moisture/sebum mask encoded in
+  `skin_*_flat.webp`'s alpha plane (restoring `diffuseColor.a = 1.0` immediately in `map_fragment`, zero effect on
+  Apoleia RGB skins). Masked unused body UV regions in `skin_*_n.webp` / `_w*_n.webp` and compressed cloths/furs
+  cleanly, cutting `public/portrait/` from **71 MB -> 56 MB** (`real/*.webp` **43 MB -> 28 MB**).
+- **4× faster Contact AO (`src/portrait/finish.ts`):** Replaced 4× per-pixel `contactAO` (92 depth fetches/pixel) with
+  1× foreground-closest depth tap per output pixel (23 fetches/pixel), preventing silhouette background bleed and
+  keeping lit cheeks neutral for CIELAB accuracy.
+- **Mesh clipping fixes (`portrait/src/build.rs`, `portrait/src/mantle.rs`):** Tucked lower bearded coif chin strings
+  gently inside full/short beard locks (cap sheet & chin knot unchanged for `coif.rs`), increased royal mantle cord
+  catenary sag (`CORD_SAG: 0.04 -> 0.13`) and routed it cleanly over hanging plaits (`_rope.`), and sank plaits under
+  veils/hoods (eliminating the dark speck poking through white court veils).
+- **Beards, hair bangs, fur, linen & composed gaze (`tools/portrait/pipeline/lock_tex.py`, `beard_cap_refine.py`,
+  `bundle_tex.py`, `fur_tex.py`, `cloth_pbr_pack.py`, `src/portrait/look_shaders.ts`, `src/portrait/profile_1356.ts`,
+  `portrait/src/dress.rs`):** Feathered beard lock ends (`BODY=0.58`, `DEEP=0.60`), widened organic upper-cheek beard
+  cap feathering (`mean_a 0.1457 -> 0.0886`, `mean_rgb` preserved), kept jet-black hair rich without grey sheen drift,
+  restored natural wispy bang length (`ENDS=74,1.9,11,24,18,52,6`), boosted tactile stoat fur & coif/veil linen weave,
+  and refined `ENGLAND.style.lids` (`0.35 -> 0.25`) + `brow.lashes` (`0.48 -> 0.62`).
+
+Verified after Round 208 (after last edit):
+- **Live WebGL2 Strict CIELAB Gauntlet (`?sample=england&size=448x560&measure=1`, `tools/portrait/gauntlet.mjs --strict`):**
+  **22 of 22 pass** (`lit cheek L 58.2`, `a* 17.2`, `b* 25.7` [off `+0.1`], `chroma 31.0`, `hue 56.2°`;
+  `woman: cheek redder than forehead 2.3` [off `-0.2`]; `woman: upper lip against cheek -31.9` [off `+3.2`];
+  `woman: eye against cheek -39.3` [off `+0.9`]; `emperor: lower lip redder 7.1` [off `+0.0`];
+  `emperor: eye against cheek -41.5` [off `-0.9`]).
+- **Live WebGL2 visual verification:** Royal (`stand=4`), Court (`stand=2`), Village (`stand=1`), and World
+  (`?sample=world`) all inspected live with **0 console errors** and **0 failed network requests**.
+- **Automated gates:** `npm run portrait:build` PASS; `cargo test --release` **100% PASS** (30 unit tests + all 20
+  integration test binaries); Vitest **59/59 PASS** (Apoleia golden parity intact); `npm run typecheck`,
+  `npm run lint` (`biome ci . && budgets.ts`), `npm run build`, and `ruff check` (all 9 Python scripts) all **PASS**.
+
+**CK3 Four-Pillar Structural Upgrade (rounds 209–214).** Implementing all four structural jumps requested to bridge
+the remaining gap to Crusader Kings III while keeping Apoleia Roman golden parity 100% untouched:
+- **Pillar 1 — Personality micro-expressions, richer pose ranges & 14th-century interior backdrops (`portrait/src/morph.rs`,
+  `portrait/src/dress.rs`, `src/portrait/finish.ts`, `src/portrait/stage.ts`, `tools/portrait/pipeline/pack_backdrops.py`):**
+  Added five zero-centered resting personality micro-expression archetypes for teen/grown neutral portraits (gated on
+  `style_of > 0.0` so children `<= 11` and Apoleia remain identical), expanded `ENGLAND.pose` to `[0.10, 0.41, 0.036]`
+  and `ENGLAND.head` to `[0.16, 0.075]` (`pose.rs` 5/5 PASS), and integrated three bespoke shallow-DOF 14th-century
+  interior backdrops (`backdrop_royal.webp`, `backdrop_court.webp`, `backdrop_village.webp`, 10–16 KB each) composited
+  under tone-mapping behind England/Court/Royal/World busts (`null` for Apoleia).
+- **Pillar 2 — True 2-Pass Separable Screen-Space Subsurface Scattering (`src/portrait/sssss.ts`, `src/portrait/stage.ts`,
+  `src/portrait/materials.ts`):** Implemented Jimenez et al. (2015) 2-pass bilateral horizontal/vertical HDR dermal
+  diffusion in linear light gated by a dedicated unlit `skinMask` render pass plus strict depth (`0.0011`) and luminance
+  edge-stopping weights (`sssWidth = 0.011`, `mix = 0.46`). Preserves razor-sharp 2048px dermal pores, eyes, lashes,
+  and vermilion lip borders while delivering living waxy-soft hemoglobin scatter across cheeks, lids, and ears; added a
+  key-lit lower-lip micro-bloom (`smoothstep(0.65, 0.92, skinAnatWet)`) to restore natural sunlit lower-lip contrast.
+- **Pillar 3 — Blender 5.1.2 3D coily hair, 1024px 4C fleece & sculpted full beard locks (`tools/portrait/pipeline/hair_body.py`,
+  `fleece_tex.py`, `beards.py`, `src/portrait/materials.ts`):** Re-baked `coil01_body.txt.zst` (27,180 tris) and
+  `coil02_body.txt.zst` (31,800 tris) in Blender 5.1.2 with softer tapered hairlines (`edge=(0.015, 16°/22°)`) and
+  3-octave fine curl tufts, upgraded `hair1356_fleece*.webp` to 1024px (52,000 micro-coils) with charcoal-calibrated
+  sheen (`0.28`, `roughness = 1`) eliminating grey rim halos on black 4C hair, and re-baked `beard_crop_locks.txt.zst`
+  in Blender 5.1.2 (`2,190` sculpted bands, `379` moustache strands, `46` downward-tapered tufts, `65,528` tris, deeper
+  Cycles AO `0.42..0.94`, `locks.rs` 5/5 PASS).
+- **Pillar 4 — Realistic CK3 eye proportions, soft outlier clamping, 14th-century gold Livery Collar & World natural dyes
+  (`portrait/src/dress.rs`, `portrait/src/morph.rs`, `portrait/src/collar_chain.rs`, `portrait/src/build.rs`,
+  `tools/portrait/pipeline/collar_tex.py`, `src/portrait/materials.ts`, `tests/portrait_face.test.ts`):** Lowered
+  `ENGLAND.style.iris_mm` from legacy MakeHuman `14.5` to `13.4` with proportionally tightened eye scale (`0.46/0.40`,
+  updating `tests/portrait_face.test.ts` accordingly), softened extreme cheek/fullness outlier tails (`eff_lim = 0.84` on
+  `cheek/`, softer `fullness` targets/fill, `variety.rs` 4/4 & `faces.rs` 29/29 PASS), added a conformally raycast
+  3D chased 24K gold Livery Collar / Amtskette + contrasting ruby/sapphire/emerald cabochon medallion
+  (`jewel_collar.webp`, `jewel_gem.webp`, positioned cleanly above the royal mantle cord for queens and below for kings
+  with zero overlap and zero interference with `court.rs`/`mantle.rs`), and replaced drab English peasant russet on
+  `PLAIN_1356` with an 8-colour global medieval natural-dye palette (madder terracotta, lapis indigo, saffron ochre,
+  Levantine teal, henna plum, walnut umber, olive green, sandstone).
+
+Verified after Round 214 (after last edit):
+- **Live WebGL2 Strict CIELAB Gauntlet (`?sample=england&size=448x560&measure=1`, `tools/portrait/gauntlet.mjs --strict`):**
+  **22 of 22 pass** (`lit cheek L 58.1`, `a* 17.2`, `b* 25.7` [off `+0.1`], `chroma 30.9`, `hue 56.2°`;
+  `woman: lower lip against cheek -24.9` [off `-2.0`]; `woman: lower lip redder 7.1` [off `+0.9`];
+  `woman: upper lip against cheek -31.5` [off `+3.6`]; `woman: nose's back against cheek +0.9` [off `+3.7`];
+  `woman: eye against cheek -40.4` [off `-0.2`]; `emperor: lower lip against cheek -26.2` [off `-0.4`];
+  `emperor: eye against cheek -40.2` [off `+0.4`]).
+- **Live WebGL2 visual verification:** Royal (`stand=4`), Court (`stand=2`), Village (`stand=1`), and diverse World
+  (`?sample=world`) all inspected live with **0 console errors** and **0 failed network requests** (`public/portrait/` = 57 MB).
+- **Automated gates:** `npm run portrait:build` PASS; `cargo test --release` **100% PASS** (30 unit tests + all 20
+  integration test binaries); Vitest **59/59 PASS** (Apoleia golden parity intact); `npm run typecheck`,
+  `npm run lint` (`biome ci . && budgets.ts`), `npm run build`, and `ruff check` (all 12 edited/new Python scripts) all **PASS**.
+
 **Reference.** The rounds were held against screenshots of Crusader Kings III (Ramon: until that level). Not
 reached. Since round 107 real pictures are set beside ours (above): the face's proportions, the tone of the
 skin and, since round 108, how light and how coloured the clothes are, are close; since round 109 the hair
@@ -10164,6 +10354,47 @@ of cultures are by common description, without a source read (PLACEHOLDER), and 
 measures. Since round 112 a person has 50 genes: Apoleia's 34, which Apoleia's portraits read, and 16 of the
 face that a dress with a table shows; every pool draws those round the same middle. Sets of dress beyond
 England's need sources and Ramon's choice.
+
+**Anatomy cleanup and outlier taming (round 215).** Following the four-pillar upgrade (rounds 209–214), adult England and World portraits still carried Round 107's +15% wide-head / 72–77 mm pupil-spacing exaggeration, Round 115's `-14 mm` lower-face jaw pinch (`Style::jaw = [0.20, 0.15]`), hamster-pouch cheek inflation (`cheek_fill = 6.0`), thin necks, child cheek hollowing (`cheek-volume-decr = 0.6`), and uncapped MakeHuman caricature tails (`head-diamond`, `cheek/`, `eyes/`). Round 215 retired the wide-head distortion in `portrait/src/dress.rs` (`ENGLAND.style`: `head-scale-horiz-incr (0.02, 0.15)`, natural full face length, `iris_mm = 12.4`, `jaw = [0.08, 0.04]`, `chin = [0.12, 0.0]`, `cheek_fill = [3.5, 0.0]`, male+female neck support, removed child `cheek-volume-decr`) and added 1356-only target-aware soft saturation in `portrait/src/morph.rs` (`gain = 1.54`, `head-diamond <= 0.62`, `head-triangular <= 0.70`, `cheek/ <= 0.70`, `eyes/ <= 0.74`, `eyebrows/ <= 0.78`, softer age sag gated strictly on `is_1356`, and symmetric eye focus on archetype 2 to fix asymmetric eyelid droop on `p940007`). Also tightened Court lady carcanet span (`0.54 -> 0.48` in `collar_chain.rs`), nudged button start 3.5 mm below the rolled neckline (`fasten.rs`) to clear the neck-twist zone on close-necked wimpled women with full human face length, and tuned nose-bridge specular / nose-shadow SSS (`materials.ts`, `profile_1356.ts` `shadow.strength = 0.66`). Drawn adult means now match human anthropometric surveys within ±0.4 SD (cheekbones M 144.3 / F 137.8 mm, head breadth M 153.5 / F 147.1 mm, pupils M 64.0 / F 63.5 mm, face length M 120.9 / F 114.5 mm, jaw corners M 119.8 / F 110.4 mm); strict live WebGL2 CIELAB gauntlet **22 of 22 pass**, Apoleia Roman golden parity 100% intact.
+
+**CK3 Gauntlet Loop — 3D facial/neck sculpt, natural hair/beards & draped cloth folds (rounds 216–219).** Three targeted visual passes closing the remaining macro-detail gap to CK3 while locking every test and strict CIELAB gate:
+- **3D Blender Cycles facial & neck sculpting (`sculpt_head_bake.py`, `skin_hd.py`, `dress.rs`, `profile_1356.ts`, rounds 216–216b):** Subdivided MakeHuman's portrait-visible head/neck mesh to 128,352 triangles in Blender 5.1.2, sculpted true 3D supratarsal eyelid folds, lower-lid orbicularis & tear troughs, alar nostril wings, philtrum columns, vermilion white-roll lips, zygomatic ridges, ear concha, SCM neck tendons, suprasternal hollow, and clavicles, and baked exact Mikktspace tangent normals + 2.2 cm Cycles raytraced cavity AO (`EMIT`) into all 26 2048px skin/wrinkle maps (fixing a pre-existing UV cross-island seam streak in `skin_hd.py`). Raised `skin.pores` to `0.88`, `skin.child` to `0.54`, calmed child nostril upturn (`nose-point-down 0.22`, `nose-nostrils-angle-down 0.26`) and extreme outer-eye droop (`eyeT 1.75/1.25`), and calibrated `shadow.strength = 0.59`.
+- **Silky hair strands, soft fringes & blended full beards (`bundle_tex.py`, `hair_body.py`, `lock_tex.py`, `beard_cap_refine.py`, `beards.py`, `look_shaders.ts`, round 217/219):** Upgraded `hair1356_body.webp`/`_n.webp` & `plait01_rope.webp`/`_n.webp` to 5,200 fine cylindrical strands with needle-tapered 3-pass feathered tips and physical strand-height normal maps; rebuilt all 9 bowl cuts (`bob01`–`bob09`) in Blender 5.1.2 with softer layered clumps and tucked backing under-layer (eliminating comb-teeth bangs under hoods on `bob02` and on boys' `bob08`, while holding `bob02` flat at `lift = 0.35` under noble circlets and `bob05 < 80k` tris). Fixed the horizontal comb-pinch seam in `beard1356_locks.webp`, widened full-beard cheek feathering inward to `ax > 0.36` (`CROP_CHEEK=0.25,0,0.26,0.22`, 1,803 locks / 40 tufts in Blender 5.1.2), softened beard cap cheek edges (`beard_cap_refine.py`), and added oblique Marschner grazing fiber relief in `hairLook` so black beards show crisp sculpted locks rather than a flat dark pad.
+- **Draped cloth folds, pleated veils & tailored hems (`look_shaders.ts`, `materials.ts`, `hang.rs`, `real_look.rs`, round 218/219):** Added `clothLook` world-space 3D drapery relief, crease cavity shading, and tailored wool neckline stitch contrast across England wool tunics (`cloth_cote`), gathered hoods (`cloth_hood_*`), hanging veils/wimples (`cloth_veil_*`, `cloth_wimple_*`), coifs/smocks (`cloth_fillet`, `cloth_smock`), and velvet mantles (`cloth_mantle`), while leaving plain silk (`cloth_cote_silk`) and Apoleia untouched. Added smooth outward-only vertical linen drapery ripples below the ears in `portrait/src/hang.rs` and deepened over-garment fold AO sensitivity (`0.015` on `Layer::Over` in `real_look.rs`). Strict live WebGL2 CIELAB gauntlet **22 of 22 pass** (`0` console/network errors), 100% `cargo test --release`, **59 / 59 Vitest** (Apoleia golden parity 100% intact), `typecheck`, `lint` (`budgets`), `build`, and `ruff check` all green.
+
+**Pupils, jewelry seating, silky beards, 3D cloth geometry & warm contact AO (rounds 220–230).** Addressed Ramon's detailed visual critique on eye alignment, necklaces/orfrey, beards and headwear transitions, plus Pillars 1–3:
+- **Pupil alignment & gaze symmetry (`build.rs`, `dress.rs`, `profile_1356.ts`, rounds 220 & 228–230):** Eliminated cross-eyed / wall-eyed horizontal eyeball drift caused by MakeHuman eye-morphs by centering each eyeball inside its morphed `EYE_CORNERS` palpebral fissure (`target_x = mid_x + temporal * (0.0055 + 0.075 * recess)`, clamped to `±0.021`, `garb.is_some()` only, Z preserved for lower-lid rim shading) and tuning `converge` from `0.03` to `0.015` for `close = 0.85`. Balanced warm shadow fill (`fill.energy = 0.24`) and deeper upper-lid/pupil shading (`eye.lid.dark = 0.27`, `eye.iris = 1.05`, `eye.pupil.dark = 0.16`).
+- **Jewelry & orfrey seating (`collar_chain.rs`, `orfrey.rs`, `build.rs`, rounds 220 & 224):** Rewrote `collar_chain::drape` onto the exact posed torso frame (`neck`, `stand.turn`, `lean`, `gown_surf`, `cord_y`) with 250° radial neck wrap for ladies, ermine-tucked wide chest drape strictly below mantle cords for crowned kings, 2-pass outward-preserving Laplacian curve smoothing, and `end_grounded` guard so no severed chain ever floats on bare skin or tangles in V-neck brocade collars. Fixed isolated 1–2 column shoulder probe dropouts in `orfrey.rs` so gold neckline trims (`p940006`, `p940016`) render cleanly unbroken.
+- **Beards & ear/coif/hood transitions (`lock_tex.py`, `beards.py`, `build.rs`, rounds 221 & 224):** Overhauled `beard1356_locks.webp` & `_n.webp` (`3,400` coherent 5-clump silky strands, softened `DEEP = 0.28` & smooth normals), rebuilt `beard_crop_cap.*`, `beard_short1356_cap.*`, `beard_short1356_locks.txt.zst`, and `beard_crop_locks.txt.zst` in Blender 5.1.2 (`TOPS = 7.49`, smoother cheek/jaw outline `CROP_BACK = 0.22,0.50,0.54`, smooth silky AO shade curve removing gravel speckling on brown beards), sunk beard locks under hoods and coifs, and tucked coif chin strings completely inside bearded chins (eliminating the grey horizontal stripe on `p940011` while keeping `coif.rs` 2/2 green).
+- **3D veils, sleek miniver hood fur, rounded coifs, fuller plaits & warm SSS contact AO (`facing.rs`, `coif.py`, `hang.rs`, `contact_ao.rs`, `styles.py`, rounds 222–224):** Slimmed noble hood fur (`facing.rs` `BREADTH = 0.20`, `PILE = 0.052`, `HOLLOW = 0.46` + refreshed `cloth_fur_white.webp`), rounded square coif temple corners (`coif.py` `T1 = 30, T2 = 78`, `cloth_coif.txt.zst`), softened A-pose veil shoulder flare (`relax = -0.21`) with deeper 3D vertical linen pleats and warm fold-trough shading (`hang.rs`), rebaked lush ~18% fuller girls' plaits (`plait01_rope.txt.zst`, `PLAIT_ROPE = 0.095,0.033,0.070,0.049,0.72`, `plait.rs` 3/3 with 0 folded triangles), and added `portrait/src/contact_ao.rs` for fast voxel-hashed warm hemoglobin-tinted SSS contact shadows under crowns, circlets, coifs, veils, hoods, and necklaces (gated strictly on `garb.is_some()`). Verified 100% `cargo test --release` (30 unit + all 20 integration binaries, 0 warnings), **59 / 59 Vitest** (Apoleia golden parity 100% intact), live WebGL2 CIELAB gauntlet **22 of 22 pass** (`r228`), `typecheck`, `lint`, and production `vite build`.
+
+**Re-draped 3D veils, coherent full beards, alpha-feathered fur trim, voluminous haircuts & individual skin/cloth micro-detail (round 231).** Targeted fixes for the 5 remaining gaps between Round 230 and Crusader Kings III quality:
+1. **Kink-free re-draped 3D veils (`drape_sim.py`, `cloth_veil_linen.txt.zst`, `cloth_veil_back.txt.zst`):** Added backward-compatible `VEIL_DRAPE=1` physics mode (`NR = 14`, shoulder lateral step cap preventing ear-level horizontal shelf kinks and wide A-pose balloon wings, soft linen bending `BEND = 0.28`, `TENS = 20`, `COMP = 24`, `SHEAR = 6`, `MASS = 0.68`, `LOOSE = 0.08`, 90 frames) and rebound with `TAUBIN = 3` (preserving true 3D linen folds, `fold depth sd = 0.0435` / `0.0413`, `veil.rs` 6/6, `bust.rs` 11/11, `court.rs` 7/7).
+2. **Macro-coherent full beard locks (`lock_tex.py`, `hairlib.py`, `beard1356_locks.webp`, `beard_crop_locks.txt.zst`):** Fixed the `lock_tex.py` `BODY = 0.58` vs `hairlib.LOCK_BODY = 0.75` mid-strand alpha-cutout mismatch (`BODY = 0.76`, `HAIRS = 3800`, smooth longitudinal normals) and added optional `<key>_LOCK_COHERE` macro-lock clustering in `hairlib.py` (36 beard + 12 moustache coherent groups sharing wave phase, cross-arch height, and continuous neighbouring UVs; `1,744` locks / `49,096` tris, `locks.rs` 5/5). Note: on mid-brown cropped beards (`p940007`), short 1.2 cm locks still read denser/more textured than longer hanging CK3 beard cards (`p940013` grey longer beard reads markedly closer to CK3).
+3. **Alpha-feathered plush miniver fur trim (`fur_fringe_tex.py`, `facing.rs`, `build.rs`, `materials.ts`, `fur_fringe_white.webp`/`_n.webp`):** Layered 3 staggered overlapping double-sided alpha-blended 3D fur-bristle card skirts (`facing::fringe`, tip `v` clamped at `0.985` against `RepeatWrapping` root bleed) over the base `cloth_fur_white` roll with matching wool/sheen shading (`facing.rs` 3/3), replacing the hard clay-cord silhouette on noble hoods (`p940007`, `p940009`, `p940013`) with a genuinely fluffy plush edge.
+4. **Voluminous layered haircuts with flyaways (`hair_body.py`, `bob01/03/05/06/07/08_body.txt.zst`):** Raised crown/temple loft, organic sweep, fringe stagger, and added a 4th outer flyaway-wisp layer (`n = 44`) on uncovered men's and boys' cuts while preserving flat `_FLAT_LAYERS` on `bob02`/`bob04` under hoods/circlets/hats and keeping `bob05` at `78,260 < 80,000` tris (`hair_body.rs` 13/13, `hat.rs` 2/2, `coif.rs` 2/2).
+5. **Individual skin character & tailored cloth trim (`stage.ts`, `materials.ts`, `look_shaders.ts`):** Added deterministic per-person `personSeed` (1356-only, Apoleia 100% untouched) driving subtle nose/cheek freckles (~42% of fair/warm complexions), rare pinpoint beauty marks/moles (~35% of adults), seed-varied forehead/crow's-feet age micro-wrinkles, vertical vermilion lip micro-creases, tailored wool neckline piping/embroidery (`mode 0`), and stitched coif crown seams (`mode 3`).
+Verified live WebGL2 (`r231`, 0 console/page/network errors, `fur_fringe_white.webp` HTTP 200): strict CIELAB gauntlet **22 of 22 pass** (`lit cheek L 58.5 / a* 17.7 / b* 26.0`, `woman: eye -41.7`, `emperor: eye -38.4`), **59 / 59 Vitest** (Apoleia golden parity 100% intact), `typecheck`, `lint` (`budgets`), `vite build`, and `ruff check` (`lock_tex.py`, `fur_fringe_tex.py`) all green.
+
+**Closed 360° necklaces, vivid scientific eye colours, sleek macro-lock beards, photographic skin & soft hair fringes (round 232).** Directly addressed Ramon's live visual critique on `portrait-test.html`:
+- **Full closed 360° necklaces & livery collars (`collar_chain.rs`):** Replaced the open `±123°` arc (which truncated against distant hanging veils/hair via a 13.5 cm ray) with a complete periodic **360° interlocking gold ring** (`44` links for ladies, `48` for court lords, `52` for crowned kings) conformally raycast onto skin/gown around the front throat hollow, sides, and nape of the neck (`3`-pass periodic outward-preserving Laplacian smoothing, `seg * 0.64` adaptive link interlocking). Chains visibly wrap all the way around uncovered necks and slide naturally beneath hanging veils, hair, and ermine lapels via true 3D depth with zero severed tips (`court.rs` 7/7, `mantle.rs` 5/5).
+- **Distinct scientific eye colours (`eye_tex.py`, `look_shaders.ts`):** Preserved 100% of `dna.rs` / `build.rs` population genetics (`p.u(EYE)` untouched!), while fixing the two rendering bugs that flattened every eye into dark muddy grey: (1) restricted warm sclera `eye.tint` (`[0.84, 0.73, 0.57]`) strictly to `eyeWhite` instead of crushing blue/green irises by 43%, lifted lower-iris corneal refraction caustics (`irisCaustic`) opposite the overhead key light while keeping upper-lid shadow crisp, and (2) rebuilt the 16-cell `eyeball.webp` atlas with vibrant, unmistakable natural hues (Espresso -> Mahogany -> Chestnut -> Honey Amber -> Golden Hazel -> Moss/Emerald Green -> Sea-Teal -> Sapphire/Cornflower/Sky/Ice Blue).
+- **Sleek combed macro-lock beards & arched beard cap (`beards.py`, `beard_cap_refine.py`, `hairlib.py`, `lock_tex.py`, `look_shaders.ts`):** Removed the flat horizontal rectangular moustache top bar in `beards.py` (`top_line` philtrum dip for `crop`) and feathered the upper moustache + cheek border smoothly into sparse skin hairs (`beard_cap_refine.py`, `beard_crop_cap.*`). Added macro-lock cluster tone cohesion in `hairlib.py` (eliminating per-strand salt-and-pepper cork noise on mid-brown beards), rebaked longer gravity-combed beard locks in Blender 5.1.2 (`1,662` locks / `54,440` tris, `24` beard + `8` moustache sculpted macro-locks, `CROP_LOCK_L = 0.42, 0.58, 0.22`), applied 6-pass topological Laplacian shade smoothing along each lock (`p5/p50/p95 = [0.482, 0.696, 0.941]`, `lit/dim = 3.0`, `locks.rs` 5/5), sharpened combed strand grooves in `beard1356_locks.webp`/`_n.webp`, and lifted oblique Marschner grazing sheen on dark/black beards (`hairDarkBoost`).
+- **Photographic 3-zone skin, dual-lobe pore sheen, 1,150-hair brows & soft feathery hair fringes (`skin_hd.py`, `materials.ts`, `brow_tex.py`, `bundle_tex.py`):** Upgraded all six 2048×2048 `skin_*_flat.webp` & sculpted normal maps with classical 3-zone facial colouration (warm golden-ivory bone crests, vascular capillary mottling, cool dusky-lavender orbital tear troughs + rosy inner-canthus caruncle, sculpted oral-commissure mouth-corner & mentolabial shading, cooler male lower-jaw undertone, age lentigines on middleage/old, +55% T-zone pore relief, +16% Blender Cycles facial sculpt normals, zero channel-mean drift), added anatomical sebum roughness variation + dual-lobe micro-pore specular in `materials.ts`, doubled `eyebrow1356.webp` density to `1,150` finely tapered curved hairs, and rebuilt `hair1356_body.webp`/`_n.webp` with bold silky locks and 4-pass needle-feathered wispy tips replacing the uniform sawtooth fringe edge.
+
+**Rounds 233–236 — Phase 1 Regression Fixes + Phase 2 CK3 Hair-Card Architecture, Organic Haircuts & 3D Anatomical Sculpt (`r=236f`, 22/22 CIELAB PASS):**
+- **Phase 1 regression fixes (`r=233e`):** Fixed the inverted descending `smoothstep(e0, e1, x)` bug in `skin_hd.py` (which had painted pink forehead stripes and orange orbital rings), calmed `eye_tex.py` and `look_shaders.ts` `irisCaustic` so scientific eye colours stay distinct without radioactive Witcher glow (`dna.rs` / `p.u(EYE)` 100% untouched), removed `hairDarkBoost` so black hair/beards stay deep velvety black instead of metallic steel-grey, and fixed `collar_chain.rs` / `build.rs` necklace collisions on deep V-necks and royal mantle cords (`king_cord_cap`, lady neck hug).
+- **Phase 2A — True 2-pass shadowed soft alpha-blended layered CK3 beards (`r=234b/c`):** Added `CARD_CORE_OPAQUE = 0.78` and dual-pass hair-card rendering (`[m, fringe]`: opaque core depth/shadow pass + `LessDepth` shadowed soft alpha pass at `renderOrder = 2` via `stage.ts`) in `materials.ts` (Apoleia and solid plaits untouched single-pass). Rebuilt `lock_tex.py` into a 5-column `1024×1024` screen-space-crisp beard card atlas (`beard1356_locks.webp`/`_n.webp`) with bold cylindrical ribbons, delicate Col-3 pure-alpha cheek-fade whiskers (`max_a = 0.62 < 0.78`), groomed Col-4 moustache cards, and RGB edge dilation. Recessed `beard_crop_cap.webp` (`beard_cap_refine.py`), rebaked `beard_crop_locks.txt.zst` (507 layered cards, 20,800 tris, 368 KiB) and `beard_short1356_locks.txt.zst` (2,264 cards, 553 KiB) in Blender 5.1.2 (`hairlib.py`, `beards.py`), and added CK3 macro jaw-volume normal transfer (46% card + 54% jaw-volume normal) in `real_look.rs` (`locks.rs` 5/5, `pose.rs` 5/5).
+- **Phase 2B — Organic non-helmet haircuts + 2-pass soft fringes (`r=235c/f`):** Extended dual-pass soft alpha blending to `hair1356_body`, rebuilt `bundle_tex.py` with silky non-barcode combed fibers and 5-pass gradual wispy tips (`rows 860..1018`), and rebaked all 6 non-flat `BOWL` cuts (`bob01`, `bob03`, `bob05`, `bob06`, `bob07`, `bob08`) in Blender 5.1.2 (`hair_body.py`) with off-center crown whorls, localized diagonal forehead sweeps, sleek gravity-weighted temple hug (`side_hug`), and clean non-striped Cycles AO (`hair_body.rs` 13/13, `hat.rs` 2/2).
+- **Phase 2C — Anatomical facial proportion polish & upgraded 3D head/neck sculpt (`r=236f`):** Softened overly pointy female V-chins (`style.chin: 0.12 -> 0.045`, `chin-height-incr: -0.05 -> -0.10`), eased pursed/pinched youth mouths & noses (`child` lip-deflation & `nose-point-down` calmed, `nose-compression: 0.8 -> 0.45`, `mouthF: 0.8 -> 0.58`) in `dress.rs` while keeping 100% of `faces.rs` (29/29) and `variety.rs` (4/4) bounds intact. Upgraded `sculpt_head_bake.py` in Blender 5.1.2 to remove stiff parallel nose-sidewall grooves and mouth-corner spikes, add broad zygomatic cheekbone / sub-malar / temporal-fossa cranial planes, and replace thin neck lines with broad tapered SCM muscle bellies, posterior-triangle hollows, jugular notch, and clavicles. Added gentle outward-only unfolding of inward-facing behind-ear veil pleats in `hang.rs` (`veil.rs` 6/6) and calibrated `profile_1356.ts` (`fill: 0.255, sky: 0.25, shadow.strength: 0.54`) + `skin_hd.py` nose-bridge gloss for strict **22/22 CIELAB PASS** (`lit cheek L = 59.5`, `a* = 18.1`, `man far cheek = -16.9` [0.0 off], `woman far cheek chroma = -0.6` [0.0 off], `cheek beyond nose = -16.2`, `nose's back = +1.1`). All 23 Rust integration test binaries + 30 unit tests, all portrait Vitest suites, `typecheck`, `lint`, `build`, and `ruff` pass with 0 browser errors across Court, Youth, and World renders.
+
+**Rounds 237–240 — 100% Open-Source AAA Upgrade (Stages 1A, 1B, 2 & 3, `r=240b`, 22/22 CIELAB PASS):**
+- **Stage 1A — 2-layer Snell corneal parallax, concave iris refraction caustic & 3D tear meniscus + caruncle (`r=237b`):** Upgraded `eyeLook` (`look_shaders.ts`) with physically grounded corneal refraction parallax (IOR 1.336, clamped inside each 4×4 atlas cell so zero cross-cell bleed occurs), concave inner-iris opposite-side refraction caustics (`causticMod = mix(0.74, 1.32, causticRaw)`), crisp convex outer-cornea clearcoat catchlights, and subtle conjunctival corner warmth while keeping `dna.rs` / `p.u(EYE)` scientific eye genetics 100% untouched. Added England-1356-only 3D micro-detail geometry (`portrait/src/eye_detail.rs`, `materials.ts`): a 0.82 mm wet lower-eyelid tear meniscus ribbon (`IOR 1.336`, `opacity: 0.26`, `clearcoat: 1.0`) and melanin-adapted medial inner-canthus caruncle cushions (`rough: 0.73 / 0.76` wire markers cleanly disjoint from crown stones `< 0.50`, mantle cords `0.50..0.70`, and `contact_ao.rs`).
+- **Stage 1B — 4K-source CC-BY 3.0 photogrammetry skin micro-texture (`r=238d`):** Cleaned Lee Perry-Smith's official 4096×4096 *Infinite, 3D Head Scan* (`CC-BY 3.0`, attributed in `public/portrait/LICENSE.md`) via `photogrammetry_skin_prep.py` (blue-channel polarized dermal pore height + capillary micro-chrominance + `Map-SPEC.jpg` sebum breakup, with non-repeating stochastic real-scan patch synthesis healing eyebrows, eyelids, nostril dots, moles, and male beard stubble so women and children stay 100% stubble-free). Aligned via 15-landmark 3D biharmonic RBF warp (0.6 mm max residual) and Cycles-baked onto MakeHuman's 2048×2048 UV (`98.7%` face coverage; `photogrammetry_skin_bake.py`, `skin_hd.py`) with complexion calibration in `profile_1356.ts` (`tint: [1, 0.892, 0.785]`).
+- **Stage 2 — Official Blender Studio *Human Base Meshes* (CC0 1.0) AAA head sculpts & youth soft-sculpt (`r=239c`):** Extracted `GEO-body_female_realistic` (Multires-3 = 289,481 head/bust verts / 578,272 tris) and `GEO-body_male_realistic` directly from Blender Foundation's official CC0 bundle (`human-base-meshes-bundle-v1.0.0.zip`), 18-landmark RBF-aligned and Cycles-baked into 2048×2048 Mikktspace tangent normals and 16-spp raytraced cavity AO (`blender_cc0_head_bake.py`). Fused with band-pass macro-tilt removal, socket/nostril ray-miss guarding, and mid-cheek normal preservation in `skin_hd.py`, plus a youth-only (`skinYoung > 0`, zero effect on adults) buccal/sub-nasal soft-sculpt shader pass in `materials.ts` (`skin.child: 0.54 -> 0.28`).
+- **Stage 3 — Pose-coupled secondary cloth rig, Blender 5.1.2 Cloth-simulated fold normals & smooth youth/beard groom (`r=240b`):** Upgraded `hang.rs` (`hang_posed` coupling asymmetric gravity pleat depth/phase to head tilt + shoulder yaw, plus outward-only secondary wool hood cape folds & warm fold-trough shading in `drape_cape` for `hood_up`), simulated real fine linen & heavy wool gravity-draped sheets in Blender 5.1.2 Cloth physics (`cloth_fold_bake.py`, 2D FFT spectral upsampling, zero seams) composited over CC0 Poly Haven weaves in `cloth_pbr_pack.py`, smoothed the jagged boy bowl-cut fringe notches in `hair_body.py` (`bob01`/`06`/`07`/`08`, `hair_body.rs` 13/13), and rebaked fuller directional short-beard lock cards (`beard_short1356_locks.txt.zst`, `locks.rs` 5/5). Strict **22/22 CIELAB PASS** (`lit cheek L = 59.8`, `a* = 17.7`, `nose's back = -0.2` [`+2.6/4.0`], `woman beside nose = -27.0` [`-0.1`], `man far cheek = -17.0` [`-0.1`], `woman eye = -39.4` [`+0.8`]), 0 browser console/page/network errors, all Rust + Vitest + TypeScript + Biome + Ruff checks green.
+- **Round 241 — Boat-neck shoulder orfrey bridge, `/senator` backdrop, UV-flow hair shader & deeper CK3 hair (`r=241c`):** Fixed the abrupt right-shoulder cutoff on wide boat-neck court gowns (`cloth_kirtle_court`, `p940006`) caused by two 4.2 cm unhemmed shoulder-corner gaps (`u=0.52..0.76`, `2.84..3.08`) via local-box ridge-hugging `stitch_shoulder_gaps` in `orfrey.rs`; fixed `stand=3` (`/senator`) falling back to `backdrop_village.webp` instead of `backdrop_court.webp` in `stage.ts`; upgraded `hairLook` (`look_shaders.ts`) to compute per-pixel UV strand flow tangents (`dP/dv`), suppressed isotropic GGX glare (`specularIntensity = 0.24` in `materials.ts`), and eliminated the broad uncolored white crown haze that washed jet-black hair out to dusty grey (`sheen.white: 2.0 -> 1.15`, hair-tinted broad sheen, `colour: 0.94` in `profile_1356.ts`); rebuilt `hair1356_body.webp`/`_n.webp` & `plait01_rope.webp`/`_n.webp` (`bundle_tex.py`) with curved 3D sub-lock depth, scalp-root darkening, and a smooth zero-cliff 6-pass tip fade (`alpha 1.0 -> 0.0` before `clear_i`); rebaked 8 deeper-AO voluminous cuts (`bob01/03/05/06/07/08`, `plait01`, `part01`) in Blender 5.1.2 (`hair_body.py`) and smoothed `beard_crop_cap` cheek density (`beard_cap_refine.py`). Verified strict **22/22 CIELAB PASS**, `hair_body.rs` 13/13, `court.rs` 7/7, `portrait*.test.ts` 46/46, `typecheck`, `lint`, `build`, `ruff`, and 0 browser errors.
+- **Rounds 242–243 — Phase 4 CK3 Hair & Beard Overhaul (`r=243b`, 22/22 CIELAB PASS):** Replaced noisy 2px straw-grain hair fibers (`bundle_tex.py`) with phase-coupled silky coherent CK3 lock ribbons (`2,800` wider `4.6 px` fibers 82% phase-locked to 7 sculpted macro locks, vertical silk polish, softened valleys `PART = 0.82, DEEP = 0.40`, `sheen.strands: 1.50 -> 1.28`, `own: 0.72 -> 0.86` in `profile_1356.ts`); added continuous diagonal brow-sweep & rounded organic temple framing (`corner = 32, 30`, dense barcode-free 3-layer overlapping coats, creamy velvety AO `0.13, 64, 0.60, 0.92`) across all 11 Blender-baked hair cuts (`bob01/02/03/05/06/07/08/09`, `page01`, `page02`, `loose01`); rebuilt the 5-column beard atlas (`lock_tex.py`, silky combed ribbons + lush tapered Col 3 cheek locks `max_a = 0.80`), aligned full-beard `top_line` (`beards.py`, `TOPS = 7.435`, `CROP_CHEEK = 0.22,0.34,0.52,0.44`) & `beard_crop_cap` (`beard_cap_refine.py`) eliminating the bare grey cheek gap on `p940021` (`795` sculpted cards, `31,912` tris), added macro-coherence (`CROP_LOCK_COHERE = 28,0.004,0.09,0.0`) on `beard_short1356_locks` (`2,108` sleek cards, `33,728` tris) replacing the mossy sponge texture on `p940007`, and added beard-only warm obsidian directional sheen (`look_shaders.ts` / `materials.ts`) so jet-black beards (`p940011`, `p940019`, world portraits) read with clean 3D hair strands without touching head hair. Verified strict **22/22 CIELAB PASS** (`448x560`), full Rust + Vitest + TypeScript + Biome + Ruff + Vite Build green, and 0 browser errors across Adelshof 1/2, Flowing/Children, Royal `stand=4`, and World `sample=world`.
 
 ## Measured against Apoleia
 

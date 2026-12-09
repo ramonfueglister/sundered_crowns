@@ -291,18 +291,40 @@ if GRID:
             st[k] = [q[1], rho, (q[0] - AX[0]) / rho, (q[2] - AX[2]) / rho]
         # every column the same number of rings down to the hem
         NR = int(os.environ.get('NR', '8'))
+        VEIL_DRAPE = os.environ.get('VEIL_DRAPE') == '1'
         for j in range(1, NR + 1):
             act = list(st)
             ys = {k: st[k][0] - (st[k][0] - HEM) / (NR + 1 - j) for k in act}
-            raw = {k: max(outer(ys[k], st[k][2], st[k][3]) + 0.08, st[k][1] - 0.03) for k in act}
+            if VEIL_DRAPE:
+                # Smoothly follow the shoulders without jumping abruptly out onto MakeHuman's raised A-pose upper arms,
+                # plus subtle asymmetric vertical drapery seeds so Blender's cloth solver forms deep organic linen pleats.
+                raw = {}
+                for k in act:
+                    ph_r = math.radians(360.0 * k / NPH - 180.0)
+                    hit_r = outer(ys[k], st[k][2], st[k][3]) + 0.065
+                    # Cap sudden lateral step per ring over the deltoids so there is no harsh ear-level shelf/kink
+                    step_cap = st[k][1] + 0.24 * (1.0 + 0.35 * (j / NR))
+                    pleat = 0.022 * (j / NR) * (0.65 * math.sin(6.0 * ph_r + 0.3) + 0.35 * math.sin(11.0 * ph_r - 0.8))
+                    raw[k] = max(min(hit_r, step_cap), st[k][1] - 0.015) + pleat
+            else:
+                raw = {k: max(outer(ys[k], st[k][2], st[k][3]) + 0.08, st[k][1] - 0.03) for k in act}
             # round the ring: no point further in than its neighbours' mean
-            for _ in range(int(os.environ.get('ROUND', '30'))):
+            for _ in range(int(os.environ.get('ROUND', '6' if VEIL_DRAPE else '30'))):
                 nr = dict(raw)
                 for k in act:
                     ns = [raw[n_] for n_ in ((k - 1) % NPH, (k + 1) % NPH) if n_ in raw]
                     if ns:
                         nr[k] = max(raw[k], sum(ns) / len(ns))
                 raw = nr
+            if VEIL_DRAPE:
+                # 2 gentle smoothing passes round the ring so the shoulder transition flows seamlessly without creases
+                for _ in range(2):
+                    nr = dict(raw)
+                    for k in act:
+                        ns = [raw[n_] for n_ in ((k - 1) % NPH, (k + 1) % NPH) if n_ in raw]
+                        if len(ns) == 2:
+                            nr[k] = 0.5 * raw[k] + 0.25 * (ns[0] + ns[1])
+                    raw = nr
             for k in act:
                 _, _, dx, dz = st[k]
                 st[k] = [ys[k], raw[k], dx, dz]
@@ -470,7 +492,7 @@ s = cm.settings
 s.vertex_group_mass = 'pin'
 s.quality = 8
 s.mass = float(os.environ.get('MASS', '0.45'))
-s.tension_stiffness = float(os.environ.get('TENS', '30')); s.compression_stiffness = 60; s.shear_stiffness = 10
+s.tension_stiffness = float(os.environ.get('TENS', '30')); s.compression_stiffness = float(os.environ.get('COMP', '60')); s.shear_stiffness = float(os.environ.get('SHEAR', '10'))
 s.bending_stiffness = BEND
 s.air_damping = 1.0
 cm.collision_settings.use_collision = True

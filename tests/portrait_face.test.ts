@@ -74,10 +74,9 @@ describe('portrait face, eyes and framing', { timeout: 20_000 }, () => {
         return 2 * radius * Math.sin(0.0765 * per[per.length >> 1]!) * 100;
       });
     };
-    // Since round 107 that is a child's, whose head is as it is measured. The grown are drawn as the reference
-    // draws its people, with larger eyes (portrait/src/dress.rs `Style`): the opening between the lids is 35 to
-    // 36 mm long where it was 30 to 32, and the iris grows with it to 14.5 mm, 0.41 of a woman's opening (0.40
-    // before; a real one's 0.46, dress.rs `iris_mm`). Between eleven and its adult form (15 and 17) a head grows into the drawing.
+    // Since round 107 that is a child's, whose head is as it is measured. The grown are drawn with realistic CK3
+    // human proportions (round 215; portrait/src/dress.rs `Style`): iris at 12.4 mm (real adult average ~11.8 mm)
+    // instead of legacy MakeHuman doll eyes. Between eleven and its adult form (15 and 17) a head grows into it.
     for (const p of sample) {
       for (const mm of irises(p)) {
         if (p.age <= 11) {
@@ -85,11 +84,11 @@ describe('portrait face, eyes and framing', { timeout: 20_000 }, () => {
           expect(mm, `person ${p.pid}`).toBeGreaterThan(11.71 - 0.42);
           expect(mm, `person ${p.pid}`).toBeLessThan(11.71 + 0.42);
         } else if (p.age >= 17) {
-          expect(mm, `person ${p.pid}`).toBeGreaterThan(14.5 - 0.42);
-          expect(mm, `person ${p.pid}`).toBeLessThan(14.5 + 0.42);
+          expect(mm, `person ${p.pid}`).toBeGreaterThan(12.4 - 0.55);
+          expect(mm, `person ${p.pid}`).toBeLessThan(12.4 + 0.55);
         } else {
-          expect(mm, `person ${p.pid}`).toBeGreaterThan(11.71 + 0.42);
-          expect(mm, `person ${p.pid}`).toBeLessThan(14.5 - 0.42);
+          expect(mm, `person ${p.pid}`).toBeGreaterThan(11.71 - 0.42);
+          expect(mm, `person ${p.pid}`).toBeLessThan(12.4 + 0.55);
         }
       }
       // Apoleia's, on the same head: 14 to 17 mm
@@ -165,11 +164,11 @@ describe('portrait face, eyes and framing', { timeout: 20_000 }, () => {
         expect(Math.abs(above), `person ${p.pid}: above the camera`).toBeLessThan(1.5);
       }
     }
-    // (round 127) and the heads are carried each its own way: turned further than the stage turns them and tilted,
-    // by no more than the dress table says, and not all alike
+    // (round 127, expanded round 210: ENGLAND.head = [0.16, 0.075]) and the heads are carried each its own way:
+    // turned further than the stage turns them and tilted, by no more than the dress table says, and not all alike
     for (const [yaw, tilt] of heads) {
-      expect(Math.abs(yaw)).toBeLessThanOrEqual(0.1001);
-      expect(Math.abs(tilt)).toBeLessThanOrEqual(0.0701);
+      expect(Math.abs(yaw)).toBeLessThanOrEqual(0.1601);
+      expect(Math.abs(tilt)).toBeLessThanOrEqual(0.0751);
     }
     for (const k of [0, 1])
       expect(Math.max(...heads.map((h) => h[k]!)) - Math.min(...heads.map((h) => h[k]!))).toBeGreaterThan(

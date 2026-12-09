@@ -35,15 +35,15 @@
   },
   {
    "name": "beard_crop_cap.txt.zst",
-   "bytes": 44735
+   "bytes": 45189
   },
   {
    "name": "beard_crop_locks.txt.zst",
-   "bytes": 1096666
+   "bytes": 571517
   },
   {
    "name": "beard_crop_scalp.txt",
-   "bytes": 42006
+   "bytes": 47094
   },
   {
    "name": "beard_full.txt.zst",
@@ -79,15 +79,15 @@
   },
   {
    "name": "beard_short1356_cap.txt.zst",
-   "bytes": 58623
+   "bytes": 59902
   },
   {
    "name": "beard_short1356_locks.txt.zst",
-   "bytes": 1215247
+   "bytes": 529232
   },
   {
    "name": "beard_short1356_scalp.txt",
-   "bytes": 42006
+   "bytes": 47094
   },
   {
    "name": "beard_short_cap.txt.zst",
@@ -123,7 +123,7 @@
   },
   {
    "name": "bob01_body.txt.zst",
-   "bytes": 949861
+   "bytes": 1038105
   },
   {
    "name": "bob01_cap.txt",
@@ -135,7 +135,7 @@
   },
   {
    "name": "bob02_body.txt.zst",
-   "bytes": 946444
+   "bytes": 1055411
   },
   {
    "name": "bob02_cap.txt",
@@ -147,7 +147,7 @@
   },
   {
    "name": "bob03_body.txt.zst",
-   "bytes": 925108
+   "bytes": 1021102
   },
   {
    "name": "bob03_cap.txt",
@@ -159,7 +159,7 @@
   },
   {
    "name": "bob04_body.txt.zst",
-   "bytes": 535453
+   "bytes": 539133
   },
   {
    "name": "bob04_cap.txt",
@@ -171,7 +171,7 @@
   },
   {
    "name": "bob05_body.txt.zst",
-   "bytes": 1386119
+   "bytes": 1345330
   },
   {
    "name": "bob05_cap.txt",
@@ -183,7 +183,7 @@
   },
   {
    "name": "bob06_body.txt.zst",
-   "bytes": 889695
+   "bytes": 1014544
   },
   {
    "name": "bob06_cap.txt",
@@ -195,7 +195,7 @@
   },
   {
    "name": "bob07_body.txt.zst",
-   "bytes": 974135
+   "bytes": 1084884
   },
   {
    "name": "bob07_cap.txt",
@@ -207,7 +207,7 @@
   },
   {
    "name": "bob08_body.txt.zst",
-   "bytes": 919829
+   "bytes": 1022645
   },
   {
    "name": "bob08_cap.txt",
@@ -219,7 +219,7 @@
   },
   {
    "name": "bob09_body.txt.zst",
-   "bytes": 1418358
+   "bytes": 1422939
   },
   {
    "name": "braid01.txt.zst",
@@ -247,7 +247,7 @@
   },
   {
    "name": "cloth_coif.txt.zst",
-   "bytes": 119619
+   "bytes": 122946
   },
   {
    "name": "cloth_cote.txt.zst",
@@ -399,19 +399,19 @@
   },
   {
    "name": "cloth_veil_back.txt.zst",
-   "bytes": 157090
+   "bytes": 172661
   },
   {
    "name": "cloth_veil_back_ao.txt",
-   "bytes": 28602
+   "bytes": 31446
   },
   {
    "name": "cloth_veil_linen.txt.zst",
-   "bytes": 166173
+   "bytes": 182675
   },
   {
    "name": "cloth_veil_linen_ao.txt",
-   "bytes": 29556
+   "bytes": 32400
   },
   {
    "name": "cloth_wimple.txt.zst",
@@ -423,11 +423,11 @@
   },
   {
    "name": "coil01_body.txt.zst",
-   "bytes": 426784
+   "bytes": 472740
   },
   {
    "name": "coil02_body.txt.zst",
-   "bytes": 426085
+   "bytes": 492610
   },
   {
    "name": "coil03_body.txt.zst",
@@ -471,7 +471,7 @@
   },
   {
    "name": "loose01_body.txt.zst",
-   "bytes": 1096805
+   "bytes": 1079822
   },
   {
    "name": "metal_circlet.txt.zst",
@@ -487,19 +487,19 @@
   },
   {
    "name": "page01_body.txt.zst",
-   "bytes": 799807
+   "bytes": 792960
   },
   {
    "name": "page02_body.txt.zst",
-   "bytes": 804223
+   "bytes": 811235
   },
   {
    "name": "part01_body.txt.zst",
-   "bytes": 1022507
+   "bytes": 1025687
   },
   {
    "name": "plait01_body.txt.zst",
-   "bytes": 1029240
+   "bytes": 1028615
   },
   {
    "name": "plait01_cap.txt",
@@ -507,7 +507,7 @@
   },
   {
    "name": "plait01_rope.txt.zst",
-   "bytes": 173102
+   "bytes": 170857
   },
   {
    "name": "plait01_scalp.txt",
@@ -585,6 +585,9 @@
  "images": [
   "Eyelashes01.webp",
   "Eyelashes1356.webp",
+  "backdrop_court.webp",
+  "backdrop_royal.webp",
+  "backdrop_village.webp",
   "bald01.webp",
   "bald01_cap.webp",
   "bald01_cap_n.webp",
@@ -658,6 +661,8 @@
   "cloth_mantle_fur.webp",
   "cloth_mantle_fur_n.webp",
   "cloth_mantle_n.webp",
+  "cloth_orfrey_figured.webp",
+  "cloth_orfrey_figured_n.webp",
   "cloth_palla.webp",
   "cloth_palla_n.webp",
   "cloth_smock.webp",
@@ -686,10 +691,16 @@
   "eyeball.webp",
   "eyebrow001.webp",
   "eyebrow1356.webp",
+  "fur_fringe_white.webp",
+  "fur_fringe_white_n.webp",
   "hair1356_body.webp",
   "hair1356_body_n.webp",
   "hair1356_fleece.webp",
   "hair1356_fleece_n.webp",
+  "jewel_collar.webp",
+  "jewel_collar_n.webp",
+  "jewel_gem.webp",
+  "jewel_gem_n.webp",
   "plait01_cap.webp",
   "plait01_cap_n.webp",
   "plait01_rope.webp",

@@ -258,7 +258,7 @@ LOCK_BODY = 0.75     # the share of a lock's image that is its length; the rest 
 LOCK_END = 0.985     # how far down the image a lock's very end lies: at the lower edge the image's top shows again
 
 
-def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.3, 0.25, 0.8, 0.4), root=(0.15, 0.2, 0.7, 0.3), jitter=0.012, wave=None, vlen=1.0, ring=0.14, clump=(0.12, 0.65), over=None, spread=4.0, back=0.0, vary=None, first=0.0, across=None, least=6, ends=3, shape=None):
+def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.3, 0.25, 0.8, 0.4), root=(0.15, 0.2, 0.7, 0.3), jitter=0.012, wave=None, vlen=1.0, ring=0.14, clump=(0.12, 0.65), over=None, spread=4.0, back=0.0, vary=None, first=0.0, across=None, least=6, ends=3, shape=None, cohere=None, atlas=None):
     """Locks: one arched band per wisp along its centre line: in section the upper half of a lens, as broad as the
     wisp (`spread` times the mean distance of its strands from its middle, between `wmin` and `wmax`) and `flat`
     times as high, `m` corners from flank to flank. Its image's length part lies back and forth
@@ -294,6 +294,32 @@ def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.
     smooth = lambda g: g * g * (3 - 2 * g)
     bands = []
     tip0 = tuple(tip)
+    # Optional macro-lock coherence (`cohere = (groups, arch_h, wave_spread, uv_share)`): organizes fine strands into
+    # flowing sculpted macro locks (shared wave phase, lock cross-arch, continuous neighbouring UVs) like `hair_body.py`.
+    macro = None
+    if cohere is not None and cohere[0] > 1:
+        gn = int(cohere[0])
+        rmac = np.random.default_rng(2310 + K)
+        # Precompute wisp root centers for macro-lock clustering
+        w_idx, w_pts = [], []
+        for j in range(K):
+            mk = lab == j
+            if mk.sum() >= least:
+                w_idx.append(j)
+                w_pts.append(S[mk, 0].mean(0))
+        if len(w_pts) > gn:
+            w_pts = np.array(w_pts)
+            cent = w_pts[rmac.choice(len(w_pts), gn, replace=False)]
+            for _ in range(10):
+                glab = ((w_pts[:, None] - cent[None]) ** 2).sum(-1).argmin(1)
+                for g in range(gn):
+                    mg = glab == g
+                    if mg.any():
+                        cent[g] = w_pts[mg].mean(0)
+            g_ph = rmac.uniform(0, 2 * np.pi, (gn, 2))
+            g_u = rmac.uniform(0, 1, gn)
+            g_rad = np.array([max(np.linalg.norm(w_pts[glab == g] - cent[g], axis=1).max(), 0.08) if (glab == g).any() else 0.12 for g in range(gn)])
+            macro = {j: (int(glab[i]), cent[glab[i]], g_rad[glab[i]], g_ph[glab[i]], float(g_u[glab[i]])) for i, j in enumerate(w_idx)}
     for j in range(K):
         mk = lab == j
         if mk.sum() < least:
@@ -313,8 +339,10 @@ def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.
         run0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c0, axis=0), axis=1))])
         total = max(run0[-1], 1e-6)
         there = True
+        cheek_edge = False
         if shape is not None:
             there, long, broad = shape(c0[0])
+            cheek_edge = broad < 0.68
             w0 = w0 * broad
             if long < 1:
                 keep = run0 <= long * total
@@ -349,9 +377,26 @@ def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.
         h = layer[0] + (layer[1] - layer[0]) * (1 - np.exp(-run / layer[2])) + rng.uniform(-jitter, jitter)
         if len(layer) > 3:
             h = h + layer[3] * run
+        atlas_tier = 0
+        if atlas == 'beard' and not cheek_edge:
+            atlas_tier = 0 if (j % 10) < 5 else (1 if (j % 10) < 8 else 2)
+            # 3-tier layered depth: inner core -> mid sculpted locks -> outer airy wispy silhouette cards
+            h = h + (0.0 if atlas_tier == 0 else (0.011 if atlas_tier == 1 else 0.021)) * smooth(r)
+        elif atlas == 'moust':
+            atlas_tier = 1 if (j % 3) == 2 else 0
+            h = h + (0.007 if atlas_tier == 1 else 0.0) * smooth(r)
+        mac = macro.get(j) if macro is not None else None
+        if mac is not None and cohere[1] > 0:
+            # Sculpted macro-lock arch: center strands stand gently proud while lock borders tuck smoothly
+            lat_d = float(((c0[0] - mac[1]) @ b0[0]))
+            dn = min(1.0, abs(lat_d) / max(mac[2], 0.06))
+            h = h + cohere[1] * (1.0 - dn * dn) * smooth(r) * (1.0 - 0.55 * smooth(e))
         if wave is not None:
             ramp = np.clip(run / (0.5 * wave[2]), 0, 1)
-            ph = rng.uniform(0, 2 * np.pi, 2)
+            if mac is not None:
+                ph = mac[3] + rng.uniform(-cohere[2], cohere[2], 2)
+            else:
+                ph = rng.uniform(0, 2 * np.pi, 2)
             c = c + b * (wave[0] * ramp * np.sin(2 * np.pi * run / wave[2] + ph[0]))[:, None]
             h = h + wave[1] * ramp * (0.5 + 0.5 * np.sin(2 * np.pi * run / wave[2] + ph[1]))
         hw = 0.5 * w * (root[2] + (1 - root[2]) * smooth(r)) * (1 - (1 - tb) * smooth(e))
@@ -360,22 +405,46 @@ def locks_from_wisps(head, S, lab, K, rng, wmin, wmax, flat, layer, m=5, tip=(0.
         q = c[:, None, :] + b[:, None, :] * (hw[:, None] * np.sin(turn)[None, :])[..., None]
         dd = unit(q - head.hc)
         rings = head.hc + dd * (over.skin(dd) + h[:, None] + ht[:, None] * (2 * np.cos(turn)[None, :] - 1))[..., None]
-        x = 1 + (run - rl) * 2 * half / body
-        # the image's length part is laid from its lower end (where the frayed part begins) up and back: all of it
-        # on a lock long enough. On a short lock that would be the whole image pressed into a finger's breadth
-        # (hairs that sway over a hand's length turn into a dark net of crossing lines: the block at the temple
-        # of a short cut, the scales of a bald head's horseshoe): there only as much of the image as the lock is
-        # long, and turned round gently, so that no hair has a kink where the image turns
-        far = np.abs(x % 2 - 1)
-        reach = min(1.0, body / (2 * half) / vlen)
-        if reach < 1:
-            far = reach * np.sin(0.5 * np.pi * far) ** 2
-        along = LOCK_BODY * (1 - far)
-        frayed = LOCK_BODY + (LOCK_END - LOCK_BODY) * e if len(tip) < 5 or tip[4] else along
-        v = np.where(run < rl, LOCK_END - (LOCK_END - LOCK_BODY) * r, np.where(run > total - el, frayed, along))
-        uv = np.stack(np.broadcast_arrays(u_round[None, :] + rng.random(), v[:, None]), -1)
-        if across:
-            uv[..., 0] = uv[:1, :1, 0] + hw[:, None] * np.sin(turn)[None, :] / across
+        if atlas:
+            # Direct monotonic root-to-tip UV mapping into the 5-column CK3 alpha-feathered beard atlas:
+            # Col 0 [0.004..0.236] dense core, Col 1 [0.244..0.476] wavy mid, Col 2 [0.484..0.716] airy outer,
+            # Col 3 [0.724..0.856] delicate sparse cheek fade, Col 4 [0.864..0.996] sleek groomed moustache.
+            v = 0.01 + 0.972 * np.clip(run / total, 0.0, 1.0)
+            if atlas == 'moust':
+                u0, u1 = 0.864, 0.996
+            elif cheek_edge:
+                u0, u1 = 0.724, 0.856
+            elif atlas == 'short':
+                u0, u1 = (0.004, 0.236) if (j % 2 == 0) else (0.244, 0.476)
+            elif atlas_tier == 2:
+                u0, u1 = 0.484, 0.716
+            else:
+                u0, u1 = (0.004, 0.236) if (j % 2 == 0) else (0.244, 0.476)
+            u_row = np.linspace(u1, u0, m) if rng.random() < 0.5 else np.linspace(u0, u1, m)
+            uv = np.stack(np.broadcast_arrays(u_row[None, :], v[:, None]), -1)
+        else:
+            x = 1 + (run - rl) * 2 * half / body
+            # the image's length part is laid from its lower end (where the frayed part begins) up and back: all of it
+            # on a lock long enough. On a short lock that would be the whole image pressed into a finger's breadth
+            # (hairs that sway over a hand's length turn into a dark net of crossing lines: the block at the temple
+            # of a short cut, the scales of a bald head's horseshoe): there only as much of the image as the lock is
+            # long, and turned round gently, so that no hair has a kink where the image turns
+            far = np.abs(x % 2 - 1)
+            reach = min(1.0, body / (2 * half) / vlen)
+            if reach < 1:
+                far = reach * np.sin(0.5 * np.pi * far) ** 2
+            along = LOCK_BODY * (1 - far)
+            frayed = LOCK_BODY + (LOCK_END - LOCK_BODY) * e if len(tip) < 5 or tip[4] else along
+            v = np.where(run < rl, LOCK_END - (LOCK_END - LOCK_BODY) * r, np.where(run > total - el, frayed, along))
+            u_seed = rng.random()
+            if mac is not None and across and len(cohere) > 3 and cohere[3] > 0:
+                lat_d = float(((c0[0] - mac[1]) @ b0[0]))
+                u_base = mac[4] + (lat_d / across) * cohere[3]
+            else:
+                u_base = u_seed
+            uv = np.stack(np.broadcast_arrays(u_round[None, :] + u_base, v[:, None]), -1)
+            if across:
+                uv[..., 0] = uv[:1, :1, 0] + hw[:, None] * np.sin(turn)[None, :] / across
         cc = head.hc + n0 * (over.skin(n0) + h)[:, None]
         bands.append((rings, uv, cc) if there else None)
     return bands
@@ -601,11 +670,13 @@ def write_locks(head, bind, out, name, S, key, wave=None, over='8,6,35,30', tip=
         return g
     fours = lambda name, default: tuple(float(t) for t in get(name, default).split(','))
     VARY = (fours('_LOCK_VARY', vary) + (0.0, 0.0, 0.0))[:3] + (seed * 1000,) if get('_LOCK_VARY', vary) else None
+    COHERE = tuple(float(t) for t in get('_LOCK_COHERE', '').split(',')) if get('_LOCK_COHERE', '') else None
+    ATLAS = get('_LOCK_ATLAS', '') or None
     bands = locks_from_wisps(head, S, lab2, int(LK), rl, LW0, LW1, LFLAT, tuple(LAYER), m=int(get('_LOCK_M', m)), jitter=float(get('_LOCK_JITTER', jitter)),
                              tip=fours('_LOCK_TIP', tip), root=fours('_LOCK_ROOT', root),
                              wave=wave, ring=float(get('_LOCK_RING', ring)), back=float(get('_LOCK_BACK', back)), vary=VARY, first=float(get('_LOCK_FIRST', first)),
                              across=float(get('_LOCK_ACROSS', '0')) or None, least=int(get('_LOCK_LEAST', '6')), ends=int(get('_LOCK_ENDS', '3')),
-                             shape=shape,
+                             shape=shape, cohere=COHERE, atlas=ATLAS,
                              over=form if form is not None else head.covered(cover[0], cover[1], beside, trend=float(get('_LOCK_TREND', trend))) if cover[0] > 0 else None)
     if not write:
         return bands
@@ -614,11 +685,49 @@ def write_locks(head, bind, out, name, S, key, wave=None, over='8,6,35,30', tip=
     there, drawn = np.array([i for i, b in enumerate(bands) if b is not None]), len(bands)
     tones, ao = float(get('_LOCK_TONES', '0')), [float(t) for t in get('_LOCK_AO', '0').split(',')]
     def shade(verts, tris, tri_uv, of):
-        # (random numbers of their own, so that the bands are what they were without a tone)
-        tone = np.clip(np.random.default_rng(seed + 7919).lognormal(0, tones, drawn), 0.78, 1.25)[there[of]] if tones > 0 else np.ones(len(verts))
+        # When macro-lock coherence is active, share base tone across each spatial macro-lock cluster (with only
+        # gentle ±3% per-ribbon variation) so adjacent ribbons fuse into silky sculpted CK3 locks instead of
+        # salt-and-pepper cork/moss speckling.
+        if tones > 0:
+            rt = np.random.default_rng(seed + 7919)
+            if COHERE is not None and COHERE[0] > 1:
+                gn = max(4, int(COHERE[0]))
+                roots = np.array([b[0][0].mean(0) for b in bands if b is not None])
+                rc = np.random.default_rng(seed + 7927)
+                cent = roots[rc.choice(len(roots), min(gn, len(roots)), replace=False)]
+                for _ in range(8):
+                    glab = ((roots[:, None] - cent[None]) ** 2).sum(-1).argmin(1)
+                    for g in range(len(cent)):
+                        mg = glab == g
+                        if mg.any():
+                            cent[g] = roots[mg].mean(0)
+                g_tone = np.clip(rt.lognormal(0, tones, len(cent)), 0.84, 1.18)
+                micro = np.clip(rt.lognormal(0, tones * 0.22, len(roots)), 0.94, 1.06)
+                # Sculpted macro-lock ridge contrast: bright sunlit center ridge -> deep shaded valley between locks!
+                rad = np.array([max(np.linalg.norm(roots[glab == g] - cent[g], axis=1).max(), 0.08) if (glab == g).any() else 0.12 for g in range(len(cent))])
+                d_edge = np.clip(np.linalg.norm(roots - cent[glab], axis=1) / rad[glab], 0.0, 1.0)
+                lock_arch = 1.12 - 0.30 * (d_edge ** 1.35)
+                band_t = np.clip(g_tone[glab] * micro * lock_arch, 0.68, 1.28)
+                tone = band_t[of]
+            else:
+                tone = np.clip(rt.lognormal(0, tones, drawn), 0.78, 1.25)[there[of]]
+        else:
+            tone = np.ones(len(verts))
         if ao[0] > 0:
             sc, ob = in_blender(name + '_locks', verts, tris, tri_uv, os.environ.get('SCENE'))
-            tone = tone * (ao[2] + (1 - ao[2]) * np.clip(bake_ao(sc, ob, blockers, ao[0], ao[1]), 0, 1) ** ao[3])
+            ao_raw = np.clip(bake_ao(sc, ob, blockers, ao[0], ao[1]), 0, 1)
+            # In atlas mode, add clean root-to-tip & tier depth shading so overlapping translucent hair cards keep
+            # crisp sunlit outer lock separation instead of flattening to dark opaque Cycles occlusion!
+            if ATLAS:
+                v_root = np.zeros(len(verts))
+                for t_idx, uvs_t in zip(tris, tri_uv):
+                    for k_i in range(3):
+                        v_root[t_idx[k_i]] = max(v_root[t_idx[k_i]], uvs_t[k_i][1])
+                # Deeper shaded roots (0.76) -> luminous sunlit mid-locks (1.08) -> softly lit tips (1.02)
+                r2t = 0.76 + 0.32 * np.sin(np.pi * np.clip(v_root * 0.92, 0.0, 1.0))
+                tone = tone * r2t * (ao[2] + (1 - ao[2]) * (ao_raw ** ao[3]))
+            else:
+                tone = tone * (ao[2] + (1 - ao[2]) * (ao_raw ** ao[3]))
         return tone
     bands = [bands[i] for i in there]
     nvr, ntr = write_tubes(bind, out, name + '_locks', bands, even=int(get('_LOCK_EVEN', '3')), closed=False, shade=shade if tones > 0 or ao[0] > 0 else None)

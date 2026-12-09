@@ -45,13 +45,24 @@ export function createPersonPanel(host: HTMLElement, worldUrl: string | undefine
   let shown = -1;
   let assets: Promise<PortraitAssets> | null = null, stage: Promise<import('../portrait/stage').PortraitStage> | null = null, asked = 0;
 
-  const portrait = async (p: PersonDetail, into: HTMLCanvasElement) => {
+  const portrait = async (p: PersonDetail, into: HTMLCanvasElement, askId: number) => {
+    const stale = () => askId !== asked;
+    const v2Base = `${portraitBase.replace(/\/portrait\/?$/, '')}/portrait_v2`;
+    try {
+      const v2 = await import('../portrait_v2/panel_client');
+      await v2.drawPersonPortraitV2(portraitPerson(p), p.culture, into, v2Base, stale);
+      return;
+    } catch (err) {
+      if (stale()) return;
+      console.warn('portrait_v2 fallback', err);
+    }
     assets ??= import('../portrait/assets').then((m) => m.loadPortraitAssets(portraitBase));
     const a = await assets;
     stage ??= import('../portrait/stage').then((m) => new m.PortraitStage({ width: into.width, height: into.height, images: a.images, url: a.url }));
     const st = await stage;
+    if (stale()) return;
     await st.draw(a.builder.build(portraitPerson(p)));
-    into.getContext('2d')!.drawImage(st.renderer.domElement, 0, 0);
+    if (!stale()) into.getContext('2d')!.drawImage(st.renderer.domElement, 0, 0);
   };
   const kin = (label: string, id: number) => {
     const b = el('button', 'btn', label);
@@ -140,7 +151,7 @@ export function createPersonPanel(host: HTMLElement, worldUrl: string | undefine
       if (own.childElementCount) family.append(el('h3', '', 'Familie'), own);
       box.replaceChildren(head, pic, ...(canSpeak ? [speak] : []), facts, ...(rows.length ? [work] : []), ...(purse.length ? [house] : []), ...(land.length ? [farm] : []), traits, ...(family.childElementCount ? [family] : []));
       box.hidden = false;
-      await portrait(p, pic).catch((e) => console.warn('portrait', e));
+      await portrait(p, pic, me).catch((e) => console.warn('portrait', e));
     },
     close() { asked++; box.hidden = true; talkBox.close(); shown = -1; },
   };
