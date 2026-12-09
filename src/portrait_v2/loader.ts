@@ -86,7 +86,8 @@ export async function loadIctHeadPack(
   url = '/portrait_v2/ict_head_v2.bin.gz',
 ): Promise<{ pack: IctHeadPack; loadMs: number; bytesGz: number; bytesRaw: number }> {
   const t0 = performance.now();
-  const res = await fetch(url);
+  const bust = (typeof window !== 'undefined' && window.location.search) || '?v=88';
+  const res = await fetch(`${url}${bust}`);
   if (!res.ok) throw new Error(`portrait_v2: failed to fetch ${url} (${res.status})`);
   const headerLen = Number(res.headers.get('content-length')) || 0;
   const bytes = new Uint8Array(await res.arrayBuffer());

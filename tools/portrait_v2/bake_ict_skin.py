@@ -11,13 +11,15 @@
 #           <ict_dir> <lps_glb> <lps_clean_dir> <out_dir>
 import json
 import os
-import struct
 import sys
 import time
 
 import bmesh
 import bpy
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ict_io import fit_rbf_warp, load_ict_obj, load_lps_glb, load_v_only
 
 
 def parse_args():
@@ -28,80 +30,6 @@ def parse_args():
             "usage: blender -b bundle.blend -P bake_ict_skin.py -- <ict_dir> <lps_glb> <lps_clean_dir> <out_dir>"
         )
     return args[0], args[1], args[2], args[3]
-
-
-def load_ict_obj(obj_path):
-    vs, vts, groups = [], [], {}
-    cur = ""
-    with open(obj_path) as f:
-        for ln in f:
-            if ln.startswith("v "):
-                vs.append([float(x) for x in ln.split()[1:4]])
-            elif ln.startswith("vt "):
-                vts.append([float(x) for x in ln.split()[1:3]])
-            elif ln.startswith("usemtl "):
-                cur = ln.split()[1]
-            elif ln.startswith("f "):
-                face = []
-                for tok in ln.split()[1:]:
-                    parts = tok.split("/")
-                    face.append((int(parts[0]) - 1, int(parts[1]) - 1 if len(parts) > 1 and parts[1] else 0))
-                groups.setdefault(cur, []).append(face)
-    return np.array(vs, dtype=np.float64), np.array(vts, dtype=np.float64), groups
-
-
-def load_v_only(obj_path):
-    vs = []
-    with open(obj_path) as f:
-        for ln in f:
-            if ln.startswith("v "):
-                vs.append([float(x) for x in ln.split()[1:4]])
-    return np.array(vs, dtype=np.float64)
-
-
-def load_lps_glb(glb_path):
-    with open(glb_path, "rb") as f:
-        data = f.read()
-    clen, _ = struct.unpack_from("<II", data, 12)
-    gltf = json.loads(data[20 : 20 + clen].decode())
-    blen, _ = struct.unpack_from("<II", data, 20 + clen)
-    bin0 = data[28 + clen : 28 + clen + blen]
-    prim = gltf["meshes"][0]["primitives"][0]
-
-    def read_acc(idx):
-        acc = gltf["accessors"][idx]
-        bv = gltf["bufferViews"][acc["bufferView"]]
-        off = bv.get("byteOffset", 0) + acc.get("byteOffset", 0)
-        comp = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}[acc["componentType"]]
-        cols = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[acc["type"]]
-        arr = np.frombuffer(bin0, dtype=comp, count=acc["count"] * cols, offset=off).copy()
-        return arr.reshape(-1, cols) if cols > 1 else arr
-
-    pos = read_acc(prim["attributes"]["POSITION"]).astype(np.float64)
-    uv = read_acc(prim["attributes"]["TEXCOORD_0"]).astype(np.float64)
-    tris = read_acc(prim["indices"]).astype(np.int32).reshape(-1, 3)
-    return pos, uv, tris
-
-
-def fit_rbf_warp(src_pts, dst_pts, reg=0.05):
-    n = len(src_pts)
-    diff = src_pts[:, None, :] - src_pts[None, :, :]
-    K = np.linalg.norm(diff, axis=-1) + np.eye(n) * reg
-    P = np.hstack([np.ones((n, 1)), src_pts])
-    M = np.zeros((n + 4, n + 4), dtype=np.float64)
-    M[:n, :n] = K
-    M[:n, n:] = P
-    M[n:, :n] = P.T
-    rhs = np.zeros((n + 4, 3), dtype=np.float64)
-    rhs[:n, :] = dst_pts
-    sol = np.linalg.solve(M, rhs)
-    W, A = sol[:n], sol[n:]
-
-    def apply_warp(pts):
-        d = np.linalg.norm(pts[:, None, :] - src_pts[None, :, :], axis=-1)
-        return d @ W + np.hstack([np.ones((len(pts), 1)), pts]) @ A
-
-    return apply_warp
 
 
 def extract_cc0_face_cm(body_name, eye_l_name, eye_r_name):

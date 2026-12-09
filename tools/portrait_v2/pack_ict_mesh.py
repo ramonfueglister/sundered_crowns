@@ -12,6 +12,9 @@ import sys
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ict_sculpts import build_anatomical_sculpts, build_brow_fierce_delta, build_brow_slim_delta
+
 # Ordered sub-meshes exported to the browser renderer (clean material split!)
 # We exclude unused internal mouth cavity occlusion (`M_EyeBlend` is optional) while keeping Face, BackHead,
 # ScleraL/R, IrisL/R, LacrimalFluid, EyeOcclusion, EyeLashes, Teeth, GumsTongue, plus generated skin-bound Eyebrows!
@@ -109,11 +112,13 @@ def build_skin_bound_eyebrows(v0, face_tris, lm68):
         t_ctrl = np.linspace(0.0, 1.0, len(ctrl))
         ts = np.linspace(-0.08, 1.08, nu)
         spine = np.column_stack([np.interp(ts, t_ctrl, ctrl[:, c]) for c in range(3)])
-        # Sit directly on the anatomical supraorbital brow ridge (lm68[17..26] sit slightly high on ICT neutral)
-        spine[:, 1] -= 0.42
+        # Sit directly on anatomical supraorbital brow ridge (lateral ridge drops lower than neutral lm68)
+        u_sp = np.linspace(0.0, 1.0, nu)
+        t_lat = np.clip((u_sp - 0.30) / 0.65, 0.0, 1.0)
+        spine[:, 1] -= 0.44 + 0.38 * (t_lat * t_lat * (3.0 - 2.0 * t_lat))
 
-        # Strip half-height across brow (in cm): ~0.86 cm so natural full eyebrows have crisp strand height
-        half_h = 0.86
+        # Tight half-height across brow (in cm): ~0.68 cm hugs bone crest without spilling onto flat forehead
+        half_h = 0.68
         base_idx = len(brow_pos)
         for iu in range(nu):
             u_coord = iu / (nu - 1.0)
@@ -160,192 +165,6 @@ def build_skin_bound_eyebrows(v0, face_tris, lm68):
                     brow_tris.append((a, d, c))
 
     return np.array(brow_pos, dtype=np.float32), np.array(brow_uvs, dtype=np.float32), np.array(brow_tris, dtype=np.uint32), brow_binds
-
-
-def smoothstep(edge0, edge1, x):
-    """Standard GLSL smoothstep supporting both ascending (edge0 < edge1) and descending (edge0 > edge1) transitions."""
-    denom = float(edge1 - edge0)
-    if abs(denom) < 1e-6:
-        return np.zeros_like(x, dtype=np.float32)
-    t = np.clip((x - edge0) / denom, 0.0, 1.0)
-    return (t * t * (3.0 - 2.0 * t)).astype(np.float32)
-
-
-def build_anatomical_sculpts(v0, lm68, groups):
-    """Builds buttery-smooth, landmark-anchored anatomical sculpt deltas directly on ICT-FaceKit (in cm):
-    - sculpt_feminine: slimmer neck below chin, softer supraorbital brow ridge (strictly above eye socket),
-      tapered jaw/chin, higher cheekbones, refined nose, fuller soft lips
-    - sculpt_elder: subtle upper-eyelid hooding (forward/down, never into eyeball), under-eye tear-trough,
-      3D nasolabial fold + cheek pad descent, mild jawline jowls, temple hollow, natural lip thinning
-    """
-    x, y, z = v0[:, 0], v0[:, 1], v0[:, 2]
-    ax = np.abs(x)
-
-    # Protect eyeballs (sclera/iris/lacrimal/eye_occ) AND immediate eyelid opening margin from inward -Z warp!
-    eye_vi = set()
-    for mtl in ("M_ScleraLeft", "M_ScleraRight", "M_IrisLeft", "M_IrisRight", "M_LacrimalFluid", "M_EyeOcclusion", "M_EyeLashes"):
-        for f in groups.get(mtl, []):
-            for vi, _ in f:
-                eye_vi.add(vi)
-    non_eye = np.ones(len(v0), dtype=np.float32)
-    if eye_vi:
-        non_eye[list(eye_vi)] = 0.0
-
-    # Key anatomical landmark reference coordinates (cm)
-    eye_l_c = v0[[lm68[i] for i in range(42, 48)]].mean(0)
-    eye_r_c = v0[[lm68[i] for i in range(36, 42)]].mean(0)
-    d_eye_l = np.linalg.norm(v0 - eye_l_c, axis=-1)
-    d_eye_r = np.linalg.norm(v0 - eye_r_c, axis=-1)
-    d_eye_min = np.minimum(d_eye_l, d_eye_r)
-    # 0 right on the eye opening (< 1.75 cm from eye center), smoothly rising to 1 outside 2.65 cm!
-    away_from_eyes = smoothstep(1.75, 2.65, d_eye_min)
-
-    p_brow_y = float(v0[[lm68[i] for i in range(17, 27)], 1].mean())
-    p_eye_y = float(v0[[lm68[i] for i in range(36, 48)], 1].mean())
-    p_nose_y = float(v0[lm68[33], 1])
-    p_mouth_y = float(v0[[lm68[i] for i in range(48, 60)], 1].mean())
-    p_chin_y = float(v0[lm68[8], 1])
-
-    # --- 1) sculpt_feminine ---
-    d_fem = np.zeros_like(v0)
-    # (a) Slimmer graceful neck strictly BELOW chin (p_chin_y ~ -7.57 cm -> smooth transition -7.6 .. -12.0 cm)
-    neck_m = smoothstep(-7.6, -12.2, y)
-    d_fem[:, 0] -= x * (0.115 * neck_m)
-    d_fem[:, 2] -= (z + 1.5) * (0.045 * neck_m)
-
-    # (b) Softer supraorbital brow-ridge bossing (strictly above eye socket!) + delicate lifted outer brow arch
-    brow_zone = (
-        np.exp(-(((y - (p_brow_y + 0.35)) / 1.50) ** 2))
-        * smoothstep(6.0, 9.2, z)
-        * smoothstep(7.5, 4.2, ax)
-        * away_from_eyes
-    )
-    d_fem[:, 2] -= 0.22 * brow_zone
-    outer_brow = (
-        np.exp(-(((ax - 4.4) / 1.75) ** 2))
-        * np.exp(-(((y - (p_brow_y - 0.15)) / 1.15) ** 2))
-        * smoothstep(6.5, 9.0, z)
-        * smoothstep(1.50, 2.25, d_eye_min)
-    )
-    d_fem[:, 1] += 0.15 * outer_brow
-
-    # (c) Tapered lower jaw & softer feminine chin (smooth wide Gaussian, zero sharp edges!)
-    jaw_m = np.exp(-(((y - (p_chin_y + 2.3)) / 3.1) ** 2)) * smoothstep(2.0, 5.4, ax) * smoothstep(-1.5, 4.5, z)
-    d_fem[:, 0] -= np.sign(x) * (0.44 * jaw_m)
-    d_fem[:, 1] += 0.14 * jaw_m
-    chin_m = np.exp(-(((y - p_chin_y) / 2.0) ** 2)) * np.exp(-((ax / 3.0) ** 2)) * smoothstep(5.5, 9.5, z)
-    d_fem[:, 0] -= x * (0.11 * chin_m)
-    d_fem[:, 2] -= 0.12 * chin_m
-    d_fem[:, 1] += 0.16 * chin_m
-
-    # (d) Delicate high cheekbone fullness
-    cheek_m = (
-        np.exp(-(((ax - 4.9) / 1.85) ** 2))
-        * np.exp(-(((y - (p_eye_y - 2.0)) / 1.75) ** 2))
-        * smoothstep(5.0, 8.5, z)
-        * away_from_eyes
-    )
-    d_fem[:, 2] += 0.22 * cheek_m
-    d_fem[:, 1] += 0.12 * cheek_m
-
-    # (e) Refined narrower nose bridge & tip
-    nose_m = (
-        np.exp(-((ax / 1.85) ** 2))
-        * np.exp(-(((y - (p_nose_y + 1.0)) / 2.2) ** 2))
-        * smoothstep(9.2, 11.4, z)
-        * away_from_eyes
-    )
-    d_fem[:, 0] -= x * (0.095 * nose_m)
-    d_fem[:, 2] -= 0.14 * nose_m
-    d_fem[:, 1] += 0.08 * nose_m
-
-    # (f) Slightly fuller, softer Cupid's-bow lips
-    lip_env = np.exp(-((ax / 2.4) ** 2)) * np.exp(-(((y - p_mouth_y) / 1.05) ** 2)) * smoothstep(8.8, 10.6, z)
-    d_fem[:, 2] += 0.15 * lip_env
-    lip_sign = np.tanh((y - p_mouth_y) * 2.5)
-    d_fem[:, 1] += 0.09 * lip_sign * lip_env
-
-    d_fem *= non_eye[:, None]
-
-    # --- 2) sculpt_elder (true 60+ soft-tissue aging anatomy — buttery smooth & zero eyeball clipping!) ---
-    d_old = np.zeros_like(v0)
-    # (a) Subtle upper eyelid hooding / lateral brow fat descent (ONLY gently down & slightly forward, strictly above lid margin!)
-    hood_m = (
-        np.exp(-(((ax - 3.7) / 1.85) ** 2))
-        * np.exp(-(((y - (p_eye_y + 1.25)) / 0.72) ** 2))
-        * smoothstep(p_eye_y + 0.55, p_eye_y + 1.05, y)
-        * smoothstep(7.0, 9.2, z)
-    )
-    d_old[:, 1] -= 0.18 * hood_m
-    d_old[:, 2] += 0.12 * hood_m
-
-    # (b) Under-eye tear-trough hollow + soft lower-lid malar puff (strictly below lower lid margin!)
-    below_eye = smoothstep(p_eye_y - 0.55, p_eye_y - 1.15, y)
-    trough_m = np.exp(-(((ax - 3.1) / 1.75) ** 2)) * np.exp(-(((y - (p_eye_y - 1.75)) / 0.75) ** 2)) * below_eye * smoothstep(7.2, 9.5, z)
-    d_old[:, 2] -= 0.16 * trough_m
-    d_old[:, 1] -= 0.07 * trough_m
-    bag_m = np.exp(-(((ax - 3.3) / 1.55) ** 2)) * np.exp(-(((y - (p_eye_y - 1.10)) / 0.48) ** 2)) * below_eye * smoothstep(7.6, 9.6, z)
-    d_old[:, 2] += 0.11 * bag_m
-
-    # (c) Temple & sub-malar buccal volume loss (characteristic mature bone definition)
-    temple_m = np.exp(-(((ax - 6.6) / 1.45) ** 2)) * np.exp(-(((y - (p_eye_y + 2.2)) / 2.2) ** 2)) * smoothstep(1.5, 5.5, z) * away_from_eyes
-    d_old[:, 0] -= np.sign(x) * (0.28 * temple_m)
-    buccal_m = np.exp(-(((ax - 5.2) / 1.75) ** 2)) * np.exp(-(((y - (p_mouth_y + 0.7)) / 2.0) ** 2)) * smoothstep(4.5, 8.2, z)
-    d_old[:, 0] -= np.sign(x) * (0.25 * buccal_m)
-    d_old[:, 2] -= 0.15 * buccal_m
-
-    # (d) Real 3D nasolabial fold crease + overhanging cheek fat pad right above it
-    t_nl = np.clip(((p_nose_y + 0.4) - y) / 3.9, 0.0, 1.0)
-    x_nl = 1.85 + 1.55 * (t_nl ** 0.85)
-    nl_span = np.maximum(np.sin(np.pi * t_nl), 0.0) ** 0.65 * smoothstep(7.2, 9.4, z)
-    nl_crease = np.exp(-(((ax - x_nl) / 0.55) ** 2)) * nl_span
-    nl_pad = np.exp(-(((ax - (x_nl + 0.85)) / 0.78) ** 2)) * nl_span
-    d_old[:, 2] -= 0.18 * nl_crease
-    d_old[:, 2] += 0.17 * nl_pad
-    d_old[:, 1] -= 0.14 * nl_pad
-
-    # (e) Soft jawline jowl descent + subtle marionette creases below mouth corners
-    jowl_m = np.exp(-(((ax - 3.9) / 1.75) ** 2)) * np.exp(-(((y - (p_chin_y + 1.1)) / 1.65) ** 2)) * smoothstep(3.5, 7.8, z)
-    d_old[:, 1] -= 0.30 * jowl_m
-    d_old[:, 0] += np.sign(x) * (0.20 * jowl_m)
-    d_old[:, 2] += 0.14 * jowl_m
-
-    mario_m = np.exp(-(((ax - 2.65) / 0.62) ** 2)) * np.exp(-(((y - (p_mouth_y - 1.5)) / 1.3) ** 2)) * smoothstep(7.5, 9.8, z)
-    d_old[:, 2] -= 0.14 * mario_m
-
-    # (f) Age-related lip thinning & slight nose-tip gravity droop
-    d_old[:, 1] -= 0.10 * lip_sign * lip_env
-    d_old[:, 2] -= 0.10 * lip_env
-    ntip_m = np.exp(-((ax / 1.45) ** 2)) * np.exp(-(((y - (p_nose_y + 0.3)) / 1.25) ** 2)) * smoothstep(10.8, 12.6, z)
-    d_old[:, 1] -= 0.15 * ntip_m
-
-    # (g) Subtle submental/anterior neck skin softening under chin
-    subm_m = np.exp(-((ax / 4.0) ** 2)) * np.exp(-(((y - (p_chin_y - 1.6)) / 1.9) ** 2)) * smoothstep(1.8, 6.5, z)
-    d_old[:, 1] -= 0.24 * subm_m
-    d_old[:, 2] += 0.20 * subm_m
-
-    d_old *= non_eye[:, None]
-    assert np.isfinite(d_fem).all() and np.isfinite(d_old).all(), "non-finite sculpt delta"
-    return d_fem, d_old
-
-
-def build_brow_slim_delta(brow_pos, brow_uvs):
-    """Refines & gently arches the 3D eyebrow ribbons for feminine/delicate faces without changing skin vertices."""
-    nu, nv = 18, 5
-    d = np.zeros_like(brow_pos)
-    for side in range(2):
-        base = side * nu * nv
-        for iu in range(nu):
-            u = brow_uvs[base + iu * nv, 0]
-            center = brow_pos[base + iu * nv + 2]
-            # Subtle graceful outer arch lift (never surprised!)
-            arch_y = 0.08 * np.exp(-(((u - 0.64) / 0.25) ** 2))
-            shrink = 0.24 + 0.12 * u
-            for iv in range(nv):
-                idx = base + iu * nv + iv
-                d[idx] = (center - brow_pos[idx]) * shrink
-                d[idx, 1] += arch_y
-    return d
 
 
 def eval_brow_delta(v_delta, brow_binds):
@@ -470,9 +289,8 @@ def main():
         exp_scales.append(sc)
         exp_q.append(q)
 
-    # Append dedicated landmark-anchored anatomical sculpt morphs (`sculpt_feminine`, `sculpt_elder`, `sculpt_brow_slim`)
-    d_fem_full, d_old_full = build_anatomical_sculpts(v0, lm68, groups)
-    for sname, d_full in [("sculpt_feminine", d_fem_full), ("sculpt_elder", d_old_full)]:
+    # Append dedicated landmark-anchored anatomical sculpt morphs (`sculpt_feminine`, `sculpt_elder`, `sculpt_warrior`, etc.)
+    for sname, d_full in build_anatomical_sculpts(v0, lm68, groups):
         d = project_delta(d_full)
         sc, q = quantize_delta(d, deadband_cm=0.003, zero_internal=True)
         exp_names.append(sname)
@@ -483,6 +301,13 @@ def main():
     d_brow_slim[brow_mask] = build_brow_slim_delta(brow_pos, brow_uvs)[brow_src]
     sc, q = quantize_delta(d_brow_slim, deadband_cm=0.002, zero_internal=False)
     exp_names.append("sculpt_brow_slim")
+    exp_scales.append(sc)
+    exp_q.append(q)
+
+    d_brow_fierce = np.zeros((nv, 3), dtype=np.float32)
+    d_brow_fierce[brow_mask] = build_brow_fierce_delta(brow_pos, brow_uvs)[brow_src]
+    sc, q = quantize_delta(d_brow_fierce, deadband_cm=0.002, zero_internal=False)
+    exp_names.append("sculpt_brow_fierce")
     exp_scales.append(sc)
     exp_q.append(q)
 
